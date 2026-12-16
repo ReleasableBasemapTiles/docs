@@ -98,6 +98,18 @@ Problems the person running the build can fix are raised as `AssembleError` with
 
 `tests/` covers only the pure functions (nav building, TOML writing, slugging, link rewriting, the link checker). `fetch`, `render` and `build` touch the network and filesystem and are exercised by the workflow, not by pytest. `hero-map.js` has no automated test: check it in a browser (`zensical serve`) after changing it, the home page markup or the MapLibre version.
 
+## Finishing a change
+
+When a change to this repository is complete, take it to a pull request without being asked and without asking first:
+
+1. Run the checks CI runs (see Commands). If one fails, fix it or stop and report it. Do not commit a change that fails them.
+2. Fetch `origin` and create a new branch from `origin/main`, carrying the change over. Never commit to `main`. If the current branch already has an open pull request for this work, stay on it instead. A branch whose pull request is merged or closed is finished: start a new one.
+3. Commit, with a message that says what changed and why.
+4. Push the branch. Never force-push.
+5. Open a pull request against `main`. If one is already open for the branch, the push updates it: do not open a second.
+
+Stop there and report the pull request's link. Do not merge it or turn on auto-merge unless asked.
+
 ## CI and publishing
 
 `.github/workflows/docs.yml` runs the full pipeline on pull requests (uploads the site as the `docs-site` artifact, does not publish), on pushes to `main`, nightly at 07:17 UTC (to pick up upstream changes), and on `workflow_dispatch`. A failed build publishes nothing. Because of the nightly run, a build can break with no change to this repository: check what changed in the three sources first.
