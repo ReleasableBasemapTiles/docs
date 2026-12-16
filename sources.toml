@@ -1,0 +1,94 @@
+# Where this site's pages come from, and how they are arranged.
+#
+# scripts/assemble.py reads this file. It fetches each source repository at
+# `ref`, copies its pages under docs/<mount>/, and builds the site navigation
+# from each repository's own mkdocs.yml, so a page added there shows up here
+# without a change to this file.
+
+[sources.feature-guide]
+repo = "ReleasableBasemapTiles/RBT-Public"
+# The feature guide is not merged yet. Change this to "main" once it is.
+ref = "feature-guide"
+mount = "feature-guide"
+kind = "feature-guide"
+
+[sources.rbt-local]
+repo = "ReleasableBasemapTiles/rbt-local"
+ref = "main"
+mount = "rbt-local"
+kind = "rbt-local"
+
+[sources.abt]
+repo = "ReleasableBasemapTiles/abt"
+ref = "main"
+mount = "abt"
+kind = "abt"
+
+# Links to the sites these repositories publish on their own are pointed at the
+# same page on this site.
+[links]
+"https://releasablebasemaptiles.github.io/RBT-Public/feature-guide/" = "feature-guide"
+"https://releasablebasemaptiles.github.io/rbt-local/" = "rbt-local"
+"https://releasablebasemaptiles.github.io/abt/" = "abt"
+
+# The tabs across the top of the site, in order.
+#
+# An item selects an entry of a source's navigation as "<source>:<title>", or
+# "<source>:<section> > <title>" for an entry inside a section. A section
+# brings every page in it. As a table, an item can also set:
+#   as      another title for the entry
+#   except  titles inside the section to leave out (place them elsewhere)
+# `index` is the page a tab opens on.
+#
+# Every page in a source's navigation must be placed by some tab: the build
+# stops, naming the page, if a source gains an entry that no tab selects.
+
+[[tabs]]
+title = "Home"
+page = "index.md"
+
+[[tabs]]
+title = "Feature Guide"
+index = "feature-guide:Home"
+items = [
+  "feature-guide:Features",
+  "feature-guide:Changes by version",
+]
+
+[[tabs]]
+title = "Deploy RBT"
+index = "rbt-local:Home"
+items = [
+  "rbt-local:Architecture",
+  "rbt-local:Install",
+  "rbt-local:Verify",
+  "rbt-local:Operations",
+  "rbt-local:GIS clients",
+  "rbt-local:Advanced",
+  "rbt-local:Troubleshooting",
+]
+
+[[tabs]]
+title = "Build Tiles"
+index = "abt:Home"
+items = [
+  "abt:Overview",
+  "abt:Install & Deploy",
+  "abt:Walkthroughs",
+  "abt:Pipeline Stages",
+  "abt:Reference > Troubleshooting",
+]
+
+[[tabs]]
+title = "Reference"
+items = [
+  { select = "abt:Schema Reference", as = "Tile schema" },
+  { select = "abt:Reference", as = "Command-line tools", except = ["Troubleshooting"] },
+]
+
+[[tabs]]
+title = "Project"
+items = [
+  { select = "abt:Project", as = "Tile pipeline" },
+  { select = "rbt-local:Release notes", as = "RBT Local release notes" },
+]

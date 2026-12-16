@@ -1,0 +1,120 @@
+# Build the unified RBT documentation site and publish it to GitHub Pages.
+#
+#   pull request   build and check the site, attach it as an artifact to preview
+#   push to main   build, check and publish
+#   every night    the same, to pick up changes in the three source repositories
+#   run by hand    the same:  gh workflow run docs.yml -R ReleasableBasemapTiles/docs
+#
+# The pages come from the repositories listed in sources.toml; nothing from
+# them is committed here. A run that fails leaves the published site as it was.
+#
+# GitHub Pages must be set to deploy from GitHub Actions (Settings > Pages).
+
+name: Docs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 7 * * *" # 07:17 UTC, off the hour to avoid the scheduler's rush
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GUIDE: .sources/RBT-Public/feature-guide
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Test the build scripts
+        run: pytest -q
+
+      - name: Fetch the source repositories
+        run: python scripts/assemble.py fetch
+
+      # The feature guide draws its map images with headless Chromium from the
+      # public RBT tile server. They are not committed anywhere.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ env.GUIDE }}/package-lock.json
+
+      - name: Install the feature guide's renderer
+        working-directory: ${{ env.GUIDE }}
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      # The cache keeps the images between runs, and build/manifest.json lets
+      # the renderer skip the ones that have not changed.
+      - name: Restore rendered images
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ env.GUIDE }}/docs/maps
+            ${{ env.GUIDE }}/build
+          key: feature-guide-maps-${{ hashFiles('.sources/RBT-Public/feature-guide/features/**', '.sources/RBT-Public/feature-guide/guide.yml', '.sources/RBT-Public/feature-guide/tools/**', '.sources/RBT-Public/RBT_*/style/**') }}
+          restore-keys: feature-guide-maps-
+
+      - name: Render the feature guide
+        run: python scripts/assemble.py render
+
+      - name: Assemble the pages
+        run: python scripts/assemble.py build
+
+      - name: Build the site
+        run: zensical build --clean --strict
+
+      - name: Check links
+        run: python scripts/check_links.py site
+
+      - name: Upload preview
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-site
+          path: site
+          retention-days: 14
+
+      - uses: actions/configure-pages@v6
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

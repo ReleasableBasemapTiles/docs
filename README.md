@@ -1,0 +1,118 @@
+# RBT documentation site
+
+One site for the Releasable Basemap Tiles documentation, published at
+<https://releasablebasemaptiles.github.io/docs/>.
+
+The pages are not written here. They are pulled from three repositories each
+time the site is built, so each page is still edited where it has always lived:
+
+| Section of the site | Comes from | Path in the site |
+|---|---|---|
+| Feature Guide | [RBT-Public](https://github.com/ReleasableBasemapTiles/RBT-Public), `feature-guide/` on the `feature-guide` branch | `/feature-guide/` |
+| Deploy RBT | [rbt-local](https://github.com/ReleasableBasemapTiles/rbt-local), `README.md`, `CHANGELOG.md` and `docs/` on `main` | `/rbt-local/` |
+| Build Tiles, Reference, Project | [abt](https://github.com/ReleasableBasemapTiles/abt), `docs/` on `main` | `/abt/` |
+
+Every page ends with a link to the file it was made from. To change a page,
+edit that file in its own repository. The site picks the change up on its next
+build.
+
+## What is in this repository
+
+| File | What it is for |
+|---|---|
+| `sources.toml` | The three sources (repository and branch) and which tab each of their sections goes under |
+| `scripts/assemble.py` | Fetches the sources, copies their pages into `docs/`, and writes the navigation into `zensical.toml` |
+| `scripts/check_links.py` | Checks every internal link, image and `#anchor` in the built site |
+| `zensical.toml` | Site settings for [Zensical](https://zensical.org). The `nav` block between the marker lines is generated |
+| `docs/index.md`, `docs/assets/` | The home page, colours, logo and favicon |
+| `.github/workflows/docs.yml` | Builds, checks and publishes the site |
+| `tests/` | Tests for the two scripts |
+
+`docs/abt/`, `docs/rbt-local/`, `docs/feature-guide/` and `.sources/` are made
+by the build and are not committed.
+
+## When the site is rebuilt
+
+- On every push to `main` of this repository
+- Every night at 07:17 UTC, to pick up changes in the three sources
+- By hand:
+
+  ```bash
+  gh workflow run docs.yml -R ReleasableBasemapTiles/docs
+  ```
+
+A pull request builds and checks the site without publishing it, and attaches
+it as the `docs-site` artifact.
+
+A build that fails (a broken link, or the tile server being unreachable while
+the feature guide's images are drawn) publishes nothing, and the site stays as
+it was.
+
+GitHub turns off scheduled workflows in a repository with no activity for 60
+days. If the nightly build stops, turn it back on under **Actions > Docs >
+Enable workflow**.
+
+## Build it on your machine
+
+You need Python 3.11 or later and Node.js 24.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python scripts/assemble.py fetch
+```
+
+Draw the feature guide's map images. The first run takes about 15 minutes and
+needs to reach the public RBT tile server. Later runs redraw only what changed.
+
+```bash
+(cd .sources/RBT-Public/feature-guide && npm ci && npx playwright install chromium)
+.venv/bin/python scripts/assemble.py render
+```
+
+Assemble the pages and preview the site at <http://localhost:8000/docs/>:
+
+```bash
+.venv/bin/python scripts/assemble.py build
+.venv/bin/zensical serve
+```
+
+Run the same checks as the workflow before you open a pull request:
+
+```bash
+.venv/bin/pytest -q
+.venv/bin/zensical build --clean --strict
+.venv/bin/python scripts/check_links.py
+```
+
+`assemble.py build` rewrites the `nav` block in `zensical.toml`. If a source
+has added, moved or removed a page, commit the change it makes.
+
+## Change where a source comes from
+
+Edit its entry in `sources.toml`. When the feature guide is merged into
+RBT-Public's `main`, change one line:
+
+```toml
+[sources.feature-guide]
+ref = "main"
+```
+
+## Add a page or section from a source
+
+A new page inside a section that is already listed in `sources.toml` appears
+on its own. A new top-level section in a source's navigation has no tab yet,
+so the build stops and names it. Add it to the `items` of a `[[tabs]]` entry
+in `sources.toml`:
+
+```toml
+[[tabs]]
+title = "Build Tiles"
+items = ["abt:Overview", "abt:New section"]
+```
+
+## Compute impact
+
+The site builds on GitHub-hosted runners in a public repository, which GitHub
+does not charge for. A build takes about 5 minutes with the image cache warm
+and about 20 minutes without it. It uses no AWS resources.

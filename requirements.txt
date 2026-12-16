@@ -1,0 +1,9 @@
+# The site generator. Pinned: a new Zensical release can change the theme's
+# markup, which docs/assets/rbt.css and the feature guide's guide.js rely on.
+zensical==0.1.6
+
+# scripts/assemble.py reads each source repository's mkdocs.yml navigation.
+pyyaml==6.0.5
+
+# tests/
+pytest==9.2.0

@@ -1,0 +1,409 @@
+/* Releasable Basemap Tiles documentation.
+ *
+ * The colours are the maps' own. The light scheme takes them from the
+ * Topographic style and the dark scheme from the Dark style, as written in
+ * RBT-Public's RBT_2_1_0/style/RBT-TOPO and RBT-DARK style.json. */
+
+:root {
+  --rbt-water-label: #146494;  /* TOPO water--label--level1 */
+  --rbt-ocean: #9ed2f1;        /* TOPO ocean */
+  --rbt-stream: #00a0df;       /* TOPO waterway--perennial */
+  --rbt-boundary: #955058;     /* TOPO admin--otherSeparation */
+  --rbt-night: #3e4959;        /* DARK background */
+  --rbt-night-ocean: #537591;  /* DARK ocean */
+  --rbt-night-label: #99b5cc;  /* DARK water labels */
+  --rbt-night-boundary: #a8838f; /* DARK admin--otherSeparation */
+}
+
+/* --- Light: a printed sheet ------------------------------------------------ */
+
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: var(--rbt-water-label);
+  --md-primary-fg-color--light: #3f86b3;
+  --md-primary-fg-color--dark: #0e4a6e;
+  --md-accent-fg-color: var(--rbt-boundary);
+  --md-accent-fg-color--transparent: #9550581a;
+  --md-typeset-a-color: var(--rbt-water-label);
+  --md-default-fg-color: #15222cde;
+  --md-typeset-color: #15222cde;
+  --md-code-bg-color: #eef4f8;
+  --md-code-fg-color: #1f3442;
+  --rbt-wash: #eef6fc;         /* the ocean, thinned to a paper tint */
+  --rbt-rule: #15222c2e;
+  --rbt-neatline: #15222c;
+}
+
+/* --- Dark: the Dark style -------------------------------------------------- */
+
+[data-md-color-scheme="slate"] {
+  --md-hue: 215deg;
+  --md-primary-fg-color: var(--rbt-night-label);
+  --md-primary-fg-color--light: #b8cddd;
+  --md-primary-fg-color--dark: #7c9bb5;
+  --md-accent-fg-color: #d3aab6;
+  --md-accent-fg-color--transparent: #d3aab61f;
+  --md-typeset-a-color: var(--rbt-night-label);
+  --md-default-bg-color: #232a34;
+  --md-default-bg-color--light: #232a348a;
+  --md-default-bg-color--lighter: #232a3442;
+  --md-default-bg-color--lightest: #232a3412;
+  --md-code-bg-color: #2e3744;
+  --md-code-bg-color--light: #2e3744e6;
+  --md-code-bg-color--lighter: #2e37448a;
+  --md-code-fg-color: #d5dde6;
+  --md-footer-bg-color: #1d232c;
+  --md-footer-bg-color--dark: #191e26;
+  --rbt-wash: var(--rbt-night);
+  --rbt-rule: #e2e8ee2e;
+  --rbt-neatline: #c9d3dd;
+}
+
+/* --- Reading --------------------------------------------------------------- */
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+  font-weight: 700;
+  letter-spacing: -0.012em;
+}
+
+.md-typeset h1 {
+  color: var(--md-default-fg-color);
+}
+
+/* Wide tables and diagrams scroll inside the page instead of widening it. */
+.md-typeset .mermaid,
+.md-typeset table.rbt-toc {
+  max-width: 100%;
+}
+
+.md-typeset .mermaid {
+  overflow-x: auto;
+}
+
+.md-typeset img,
+.md-typeset svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* The file a page was copied from, written under it by scripts/assemble.py. */
+.md-typeset .rbt-source {
+  margin: 3rem 0 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--rbt-rule);
+  font-size: 0.65rem;
+  color: var(--md-default-fg-color--light);
+  overflow-wrap: anywhere;
+}
+
+/* --- Feature guide --------------------------------------------------------- */
+
+/* The feature guide's "RBT version" menu belongs to its pages only: guide.js
+   adds it to the header on every page of the site. */
+body:not(:has(.rbt-v)) .rbt-version-menu {
+  display: none;
+}
+
+/* guide.css draws the menu for a coloured header with white text. */
+.rbt-version-menu select {
+  border-color: var(--rbt-rule);
+  background-color: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+}
+
+.rbt-version-menu select:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
+/* On a phone the feature index is a list of names with their thumbnails:
+   the zoom, version and DPS columns do not fit beside them. */
+@media screen and (max-width: 44.99em) {
+  .md-typeset table.rbt-toc th:nth-child(n + 4),
+  .md-typeset table.rbt-toc td:nth-child(n + 4) {
+    display: none;
+  }
+
+  .rbt-version-menu {
+    margin: 0 0.2rem;
+  }
+
+  .rbt-version-menu select {
+    max-width: 5.6rem;
+    padding: 0.2rem;
+  }
+}
+
+/* --- Landing page ---------------------------------------------------------- */
+
+.md-content__inner:has(> .rbt-hero) {
+  padding-top: 1.2rem;
+}
+
+.rbt-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 2.4rem;
+  align-items: center;
+  margin: 0.6rem 0 3.2rem;
+}
+
+.md-typeset .rbt-hero h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.9rem, 4.2vw, 2.9rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.md-typeset .rbt-hero__lede {
+  max-width: 34em;
+  margin: 0 0 1.4rem;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.md-typeset .rbt-hero .md-button {
+  margin: 0 0.4rem 0.5rem 0;
+}
+
+/* The second button is an outline, so it does not read as switched off. */
+.md-typeset .rbt-hero .md-button:not(.md-button--primary) {
+  border: 1px solid var(--rbt-neatline);
+  background: transparent;
+  color: var(--md-default-fg-color);
+}
+
+.md-typeset .rbt-hero .md-button:not(.md-button--primary):hover,
+.md-typeset .rbt-hero .md-button:not(.md-button--primary):focus-visible {
+  border-color: var(--md-accent-fg-color);
+  background: var(--md-accent-fg-color--transparent);
+  color: var(--md-default-fg-color);
+}
+
+/* The map sheet: the same place in each style, inside a neatline with the
+   corner coordinates and scale bar a printed sheet carries in its margin. */
+.rbt-sheet {
+  margin: 0;
+  min-width: 0;
+}
+
+.md-typeset .rbt-sheet {
+  margin: 0;
+  width: 100%;
+  display: block;
+}
+
+.rbt-sheet__corners {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.55rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-default-fg-color--light);
+}
+
+.rbt-sheet__frame {
+  position: relative;
+  padding: 4px;
+  border: 1px solid var(--rbt-neatline);
+  background: var(--md-default-bg-color);
+}
+
+.rbt-sheet__map {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border: 2px solid var(--rbt-neatline);
+  background: var(--rbt-wash);
+  overflow: hidden;
+}
+
+.md-typeset .rbt-sheet__map img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+}
+
+.rbt-sheet__pick {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#rbt-style-topo:checked ~ .rbt-sheet__frame .rbt-sheet__img--topo,
+#rbt-style-dark:checked ~ .rbt-sheet__frame .rbt-sheet__img--dark,
+#rbt-style-overlay:checked ~ .rbt-sheet__frame .rbt-sheet__img--overlay {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.rbt-sheet__margin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.rbt-sheet__styles {
+  display: flex;
+  border: 1px solid var(--rbt-neatline);
+}
+
+.rbt-sheet__styles label {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
+}
+
+.rbt-sheet__styles label + label {
+  border-left: 1px solid var(--rbt-neatline);
+}
+
+#rbt-style-topo:checked ~ .rbt-sheet__margin label[for="rbt-style-topo"],
+#rbt-style-dark:checked ~ .rbt-sheet__margin label[for="rbt-style-dark"],
+#rbt-style-overlay:checked ~ .rbt-sheet__margin label[for="rbt-style-overlay"] {
+  background: var(--rbt-neatline);
+  color: var(--md-default-bg-color);
+}
+
+#rbt-style-topo:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-topo"],
+#rbt-style-dark:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-dark"],
+#rbt-style-overlay:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-overlay"] {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
+/* 5 km is 35.05% of this map's width (zoom 11 at 38.95°N), so the bar stays
+   true at any size. The 14px is the frame around the map. */
+.rbt-sheet__scale {
+  flex: 0 0 calc((100% - 14px) * 0.3505);
+  font-size: 0.55rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: var(--md-default-fg-color--light);
+}
+
+.rbt-sheet__bar {
+  display: block;
+  height: 5px;
+  border: 1px solid var(--rbt-neatline);
+  background: repeating-linear-gradient(
+    to right,
+    var(--rbt-neatline) 0 20%,
+    transparent 20% 40%
+  );
+}
+
+.rbt-sheet__ticks {
+  display: flex;
+  justify-content: space-between;
+}
+
+.md-typeset .rbt-sheet figcaption {
+  max-width: none;
+  margin: 0.6rem 0 0;
+  font-size: 0.65rem;
+  font-style: normal;
+  line-height: 1.5;
+  text-align: left;
+  color: var(--md-default-fg-color--light);
+}
+
+/* The four things a reader comes here to do. */
+.rbt-paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 2.4rem;
+  margin: 1rem 0 3rem;
+  border-top: 2px solid var(--rbt-neatline);
+}
+
+.rbt-path {
+  padding: 1.1rem 0 1.3rem;
+  border-bottom: 1px solid var(--rbt-rule);
+}
+
+.rbt-path--wide {
+  grid-column: 1 / -1;
+  border-bottom: 0;
+}
+
+.md-typeset .rbt-path h2 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.md-typeset .rbt-path h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.md-typeset .rbt-path h2 a:hover,
+.md-typeset .rbt-path h2 a:focus-visible {
+  color: var(--md-typeset-a-color);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.md-typeset .rbt-path p {
+  max-width: 34em;
+  margin: 0 0 0.6rem;
+}
+
+.md-typeset .rbt-path ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset .rbt-path ul > li {
+  margin: 0;
+}
+
+.md-typeset .rbt-built {
+  margin: 2.4rem 0 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--rbt-rule);
+  font-size: 0.6rem;
+  color: var(--md-default-fg-color--light);
+}
+
+@media screen and (max-width: 59.99em) {
+  .rbt-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.6rem;
+    margin-bottom: 2.2rem;
+  }
+}
+
+@media screen and (max-width: 44.99em) {
+  .rbt-paths {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset .rbt-sheet__map img {
+    transition: none;
+  }
+}

@@ -1,18 +1,20 @@
-# This .gitignore is appropriate for repositories deployed to GitHub Pages and using
-# a Gemfile as specified at https://github.com/github/pages-gem#conventional
+# Built site and tool caches
+site/
+.cache/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
 
-# Basic Jekyll gitignores (synchronize to Jekyll.gitignore)
-_site/
-.sass-cache/
-.jekyll-cache/
-.jekyll-metadata
+# Source repositories fetched by scripts/assemble.py
+.sources/
 
-# Additional Ruby/bundler ignore for when you run: bundle install
-/vendor
+# Pages assembled from the source repositories by scripts/assemble.py.
+# Edit them in their own repository, not here.
+docs/abt/
+docs/rbt-local/
+docs/feature-guide/
+.build/
 
-# Specific ignore for GitHub Pages
-# GitHub Pages will always use its own deployed version of pages-gem
-# This means GitHub Pages will NOT use your Gemfile.lock and therefore it is
-# counterproductive to check this file into the repository.
-# Details at https://github.com/github/pages-gem/issues/768
-Gemfile.lock
+# macOS
+.DS_Store
