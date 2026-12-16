@@ -10,7 +10,9 @@
 (() => {
   const LIBRARY = new URL("vendor/maplibre-gl/", document.currentScript.src);
   const EARTH = 40075016.686; // metres round the equator
-  const LOAD_TIMEOUT = 20000; // milliseconds to wait for the first draw
+  const STYLE_TIMEOUT = 20000; // milliseconds to wait for the style
+  const DRAW_TIMEOUT = 10000; // then for the first whole draw, before showing what has come
+  const STILL_WIDTH = 480; // CSS pixels across each still image, as the tile server drew it
 
   let live = null; // { map, figure } while a live map exists
 
@@ -44,6 +46,19 @@
     return [5, 2, 1].map(n => n * power).find(n => n <= metres);
   }
 
+  // MapLibre draws with WebGL 2 and nothing else. A browser can have the
+  // interface and still refuse a context (switched off by policy, or a graphics
+  // driver it does not trust), so the only test is to ask for one.
+  function canDraw() {
+    try {
+      const gl = document.createElement("canvas").getContext("webgl2");
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      return Boolean(gl);
+    } catch {
+      return false;
+    }
+  }
+
   function stylesheet() {
     const id = "rbt-maplibre-css";
     if (document.getElementById(id)) return Promise.resolve();
@@ -73,6 +88,7 @@
     const [lng, lat] = figure.dataset.center.split(",").map(Number);
     const start = { lng, lat, zoom: Number(figure.dataset.zoom) };
     const startPlace = place?.textContent;
+    let home = start; // the view the live map opens at
     let view = { ...start };
 
     const chosen = () => (picks.find(p => p.checked) ?? picks[0]).value;
@@ -91,16 +107,17 @@
     }));
     link();
 
-    if (!("WebGL2RenderingContext" in window || "WebGLRenderingContext" in window)) return;
+    if (!("WebGL2RenderingContext" in window)) return;
 
     const explore = make("button", "rbt-sheet__explore", "Explore the map");
     explore.type = "button";
     const expand = make("button", "rbt-sheet__expand", "Expand map");
     expand.type = "button";
     expand.hidden = true;
+    // Empty until there is something to say. It stays in the page, because a
+    // status that is hidden and then shown is often not read out.
     const note = make("p", "rbt-sheet__note");
     note.setAttribute("role", "status");
-    note.hidden = true;
     frame.append(explore, expand);
     figure.querySelector(".rbt-sheet__margin").after(note);
 
@@ -132,8 +149,8 @@
       view = { lng: centre.lng, lat: centre.lat, zoom: map.getZoom() };
       link();
       if (!place) return;
-      const still = Math.abs(view.zoom - start.zoom) < 0.01
-        && Math.abs(view.lat - start.lat) < 0.0005 && Math.abs(view.lng - start.lng) < 0.0005;
+      const still = Math.abs(view.zoom - home.zoom) < 0.01
+        && Math.abs(view.lat - home.lat) < 0.0005 && Math.abs(view.lng - home.lng) < 0.0005;
       place.textContent = still
         ? startPlace
         : `Zoom level ${Math.round(view.zoom * 10) / 10}, from one set of tiles.`;
@@ -142,7 +159,8 @@
     function setExpanded(on) {
       hero?.classList.toggle("rbt-hero--expanded", on);
       expand.textContent = on ? "Shrink map" : "Expand map";
-      if (on) figure.scrollIntoView({ block: "nearest" });
+      // To the top of the sheet, which rbt.css keeps clear of the header.
+      if (on) figure.scrollIntoView({ block: "start" });
     }
     expand.addEventListener("click", () => setExpanded(!hero?.classList.contains("rbt-hero--expanded")));
     figure.addEventListener("keydown", e => {
@@ -155,7 +173,20 @@
     explore.addEventListener("click", async () => {
       explore.disabled = true;
       explore.textContent = "Loading the map…";
-      note.hidden = true;
+      note.textContent = "";
+      if (!canDraw()) {
+        explore.remove();
+        note.textContent = "This browser cannot draw the live map, so the still image is shown. The map needs WebGL 2, which is switched off or missing here.";
+        return;
+      }
+      const asked = chosen();
+      // The still image is STILL_WIDTH pixels of map scaled to the frame, so
+      // in a wider frame this is the zoom that keeps the same ground in it. A
+      // narrower frame opens at the image's own zoom and shows less ground:
+      // zooming out would drop what the style only draws from that zoom, the
+      // aerodrome among it.
+      const fit = Math.max(0, Math.log2(frame.clientWidth / STILL_WIDTH));
+      home = { ...start, zoom: start.zoom + fit };
       let map = null;
       let box = null;
       try {
@@ -165,8 +196,8 @@
         map = new gl.Map({
           container: box,
           style: styleUrl(),
-          center: [start.lng, start.lat],
-          zoom: start.zoom,
+          center: [home.lng, home.lat],
+          zoom: home.zoom,
           // Ctrl+scroll, or two fingers, zooms: plain scrolling moves the page.
           cooperativeGestures: true,
           // North stays up and the view flat, so the four corners are a
@@ -185,15 +216,26 @@
         map.addControl(new gl.NavigationControl({ showCompass: false }), "top-right");
         map.addControl(new gl.FullscreenControl({ container: figure }), "top-right");
 
-        // A style that cannot be fetched is the end of it. A tile that fails
-        // once the style is in is not.
+        // A style that cannot be fetched is the end of it. Once the style is
+        // in, a tile that fails or a slow first draw is not: the map is shown
+        // with what has come. (A tab in the background draws nothing, so the
+        // first draw can take as long as the reader is away.)
         await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => reject(new Error("timeout")), LOAD_TIMEOUT);
-          const done = fn => value => { clearTimeout(timer); fn(value); };
           let styled = false;
-          map.once("styledata", () => { styled = true; });
-          map.once("load", done(resolve));
-          map.on("error", e => { if (!styled) done(reject)(e.error ?? new Error("style")); });
+          let slow = null;
+          const fail = setTimeout(() => reject(new Error("timeout")), STYLE_TIMEOUT);
+          const ready = () => { clearTimeout(slow); resolve(); };
+          map.once("styledata", () => {
+            styled = true;
+            clearTimeout(fail);
+            slow = setTimeout(ready, DRAW_TIMEOUT);
+          });
+          map.once("load", ready);
+          map.on("error", e => {
+            if (styled) return;
+            clearTimeout(fail);
+            reject(e.error ?? new Error("style"));
+          });
         });
         if (!document.contains(figure)) { map.remove(); return; } // the reader left meanwhile
       } catch (error) {
@@ -202,11 +244,14 @@
         explore.disabled = false;
         explore.textContent = "Explore the map";
         note.textContent = "The live map could not be loaded, so the still image is shown. Check your connection and try again.";
-        note.hidden = false;
         return;
       }
 
       live = { map, figure };
+      // A style chosen while the map was loading.
+      if (chosen() !== asked) map.setStyle(styleUrl());
+      // The map takes the keyboard only from a reader who has not moved on.
+      const waiting = [explore, document.body, null].includes(document.activeElement);
       figure.classList.add("rbt-sheet--live");
       frame.querySelectorAll("img").forEach(img => img.remove());
       explore.hidden = true;
@@ -215,7 +260,7 @@
       map.on("move", () => margin(map));
       map.on("moveend", () => moved(map));
       margin(map);
-      map.getCanvas().focus({ preventScroll: true });
+      if (waiting) map.getCanvas().focus({ preventScroll: true });
     });
   }
 

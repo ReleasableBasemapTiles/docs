@@ -63,7 +63,7 @@ RBT is a vector basemap of the world for military and coalition partners, built 
 </div>
 
 <div class="rbt-paths" markdown>
-<div class="rbt-path rbt-path--wide" markdown>
+<div class="rbt-path" markdown>
 
 ## Online maps
 
@@ -102,7 +102,7 @@ Serve the tiles, the style previews and WMTS with Docker Compose on macOS, Windo
 - [Current styles](https://github.com/ReleasableBasemapTiles/RBT-Public)
 
 </div>
-<div class="rbt-path rbt-path--wide" markdown>
+<div class="rbt-path" markdown>
 
 ## [Produce the data](abt/index.md)
 

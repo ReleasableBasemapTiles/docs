@@ -83,10 +83,10 @@ All of these go through `_outside_code`, which skips fenced code blocks. Keep ne
 
 The map in `docs/index.md` works at two levels, and both must keep working:
 
-- **No script:** six radio inputs (`#rbt-style-<name>`) and six still images in `docs/assets/hero/`. `rbt.css` shows the image of the checked input with sibling selectors, so a seventh style needs an input, an image, a label, and a line in each of those selector lists. Unchosen images are `display: none` and `loading="lazy"`, so they are not downloaded until chosen. Keep `off-glb` on each image, or the lightbox plugin opens it on a click.
+- **No script:** six radio inputs (`#rbt-style-<name>`) and six still images in `docs/assets/hero/`. `rbt.css` shows the image of the checked input with sibling selectors, so a seventh style needs an input, an image, a label, and a line in each of those selector lists. Unchosen images are `display: none` and `loading="lazy"`, so with scripting on they are not downloaded until chosen (a browser with scripting off ignores `loading="lazy"` and fetches all six). The inputs come first in the markup because the sibling selectors need that; `order` lays them out beside their labels, so a browser scrolling to the focused input stays at the labels. Keep `off-glb` on each image, or the lightbox plugin opens it on a click.
 - **`docs/assets/hero-map.js`:** adds "Explore the map", which loads MapLibre GL JS from `docs/assets/vendor/maplibre-gl/` on the first click and draws the checked style from the public tile server. It then keeps the corner coordinates, the scale bar (`--rbt-scale`) and the "RBT viewer" link true to the view. Nothing from the library or the tile server may be requested before that click. The script runs on every page through `document$` and removes its map when the page is left.
 
-The figure's `data-server`, `data-center` and `data-zoom` and each input's `value` (the tile server's style id) are the only places the view and styles are named. The still images are the tile server's own render of that view: `<server>/styles/<ID>/static/<lng>,<lat>,<zoom + 1>/480x300@2x.webp` (its static endpoint counts zoom one higher than MapLibre does).
+The script reads the view and styles only from the figure's `data-server`, `data-center` and `data-zoom` and each input's `value` (the tile server's style id). The no-script page states the same view in fixed text, so a change of view also means: the four corner coordinates, the scale label and its `aria-label`, the caption's zoom level and the viewer link's `href` in `docs/index.md`, the `--rbt-scale` fallback in `rbt.css`, and new still images. The still images are the tile server's own render of that view: `<server>/styles/<ID>/static/<lng>,<lat>,<zoom + 1>/480x300@2x.webp` (its static endpoint counts zoom one higher than MapLibre does). The 480 is `STILL_WIDTH` in `hero-map.js`, which opens the live map on the same ground as the image where the frame is at least that wide.
 
 MapLibre is pinned to the version the tile server's viewer runs. `VERSION.txt` beside it records the release and checksum. Replace all five files together, and check the home page in a browser.
 
@@ -97,6 +97,18 @@ Problems the person running the build can fix are raised as `AssembleError` with
 ### Tests
 
 `tests/` covers only the pure functions (nav building, TOML writing, slugging, link rewriting, the link checker). `fetch`, `render` and `build` touch the network and filesystem and are exercised by the workflow, not by pytest. `hero-map.js` has no automated test: check it in a browser (`zensical serve`) after changing it, the home page markup or the MapLibre version.
+
+## Finishing a change
+
+When a change to this repository is complete, take it to a pull request without being asked and without asking first:
+
+1. Run the checks CI runs (see Commands). If one fails, fix it or stop and report it. Do not commit a change that fails them.
+2. Fetch `origin` and create a new branch from `origin/main`, carrying the change over. Never commit to `main`. If the current branch already has an open pull request for this work, stay on it instead. A branch whose pull request is merged or closed is finished: start a new one.
+3. Commit, with a message that says what changed and why.
+4. Push the branch. Never force-push.
+5. Open a pull request against `main`. If one is already open for the branch, the push updates it: do not open a second.
+
+Stop there and report the pull request's link. Do not merge it or turn on auto-merge unless asked.
 
 ## CI and publishing
 

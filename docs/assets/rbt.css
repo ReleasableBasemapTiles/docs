@@ -190,10 +190,15 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   min-width: 0;
 }
 
+/* A column, so the unseen radio buttons can be laid out beside their labels
+   (see .rbt-sheet__pick). The scroll margin keeps the sheet clear of the
+   header and tabs when "Expand map" scrolls to it. */
 .md-typeset .rbt-sheet {
   margin: 0;
   width: 100%;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  scroll-margin-top: 5.4rem;
 }
 
 .rbt-sheet__corners {
@@ -212,8 +217,11 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   background: var(--md-default-bg-color);
 }
 
+/* `isolation` keeps what MapLibre stacks inside the map (its "use Ctrl +
+   scroll" veil has a z-index of 99999) under the page's header. */
 .rbt-sheet__map {
   position: relative;
+  isolation: isolate;
   aspect-ratio: 16 / 10;
   border: 2px solid var(--rbt-neatline);
   background: var(--rbt-wash);
@@ -234,13 +242,25 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   transition: opacity 0.25s ease, display 0.25s allow-discrete;
 }
 
+/* The radio buttons are unseen: a reader presses their labels in the sheet's
+   margin. They come first in the markup, which the sibling selectors below
+   need, but `order` lays them out just above those labels. A browser scrolls
+   to whatever takes focus, and this way that is where the reader already is. */
 .rbt-sheet__pick {
-  position: absolute;
+  order: 1;
+  flex: none;
   width: 1px;
   height: 1px;
+  margin: 0 0 -1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.rbt-sheet > .rbt-sheet__margin,
+.rbt-sheet > .rbt-sheet__note,
+.rbt-sheet > figcaption {
+  order: 1;
 }
 
 #rbt-style-topo:checked ~ .rbt-sheet__frame .rbt-sheet__img--topo,
@@ -321,6 +341,10 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 .rbt-sheet__explore[hidden],
 .rbt-sheet__expand[hidden] {
   display: none;
+}
+
+.md-typeset .rbt-sheet__note:empty {
+  margin: 0;
 }
 
 .md-typeset .rbt-sheet__note {
@@ -441,9 +465,11 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* The 15rem is the header and tabs above the sheet and the sheet's own
+   margin below the map, so the whole of it fits in the window. */
 .rbt-hero--expanded .rbt-sheet__map {
   aspect-ratio: auto;
-  height: min(72vh, 44rem);
+  height: clamp(14rem, calc(100vh - 15rem), 44rem);
 }
 
 .md-typeset .rbt-sheet:fullscreen,
@@ -476,26 +502,31 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   display: none;
 }
 
-/* The groups of things a reader comes here for. */
+/* The groups of things a reader comes here for, each in a card with the
+   outline and corner of the hero's second button. Two to a row, and the two
+   in a row are as tall as each other. */
 .rbt-paths {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 2.4rem;
+  gap: 1rem;
   margin: 1rem 0 3rem;
-  border-top: 2px solid var(--rbt-neatline);
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--rbt-rule);
 }
 
 .rbt-path {
-  padding: 1.1rem 0 1.3rem;
-  border-bottom: 1px solid var(--rbt-rule);
+  padding: 1.1rem 1.3rem 1.2rem;
+  border: 1px solid var(--rbt-neatline);
+  border-radius: 1.2rem;
 }
 
-.rbt-path--wide {
-  grid-column: 1 / -1;
-}
-
-.rbt-path:last-child {
-  border-bottom: 0;
+/* An address to copy is shown whole, on as many lines as it needs, instead
+   of running out of the card. The padding keeps it clear of the theme's copy
+   button in the block's top right corner. */
+.md-typeset .rbt-path pre > code {
+  padding-right: 5em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .md-typeset .rbt-path h2 {
@@ -553,6 +584,11 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 @media screen and (max-width: 44.99em) {
   .rbt-paths {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
+  }
+
+  .rbt-path {
+    padding: 1rem 1rem 1.1rem;
   }
 
   /* Each row's name goes above its three buttons, which take the full width
