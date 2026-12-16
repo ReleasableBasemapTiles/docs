@@ -16,5 +16,8 @@ docs/rbt-local/
 docs/feature-guide/
 .build/
 
+# Claude Code's per-machine settings
+.claude/
+
 # macOS
 .DS_Store
