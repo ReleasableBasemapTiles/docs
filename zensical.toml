@@ -1,0 +1,311 @@
+# The Releasable Basemap Tiles documentation site, built with Zensical
+# (https://zensical.org). Its pages come from three other repositories:
+# see sources.toml and README.md.
+
+[project]
+site_name = "Releasable Basemap Tiles"
+site_description = "Documentation for Releasable Basemap Tiles (RBT): what the maps show, how to run them, and how the tiles are built."
+site_url = "https://releasablebasemaptiles.github.io/docs/"
+site_author = "ReleasableBasemapTiles"
+repo_url = "https://github.com/ReleasableBasemapTiles"
+repo_name = "ReleasableBasemapTiles"
+docs_dir = "docs"
+site_dir = "site"
+
+# The example maps in the feature guide are drawn from this data, so its
+# attribution goes on every page.
+copyright = """
+Map data: <a href="https://www.agc.army.mil">Army Geospatial Center</a>,
+<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>,
+<a href="https://fieldmaps.io">FieldMaps</a>, <a href="https://www.naturalearthdata.com">Natural Earth</a>,
+<a href="https://overturemaps.org">Overture Maps Foundation</a>, <a href="https://esa-worldcover.org">ESA WorldCover</a>,
+<a href="https://www.usgs.gov">USGS</a>, <a href="https://www.nga.mil">NGA</a>, <a href="https://ourairports.com">OurAirports</a>.
+Terrain: <a href="https://www.earthdata.nasa.gov/data/instruments/srtm">NASADEM</a>,
+<a href="https://www.pgc.umn.edu/data/arcticdem/">ArcticDEM</a>,
+<a href="https://www.usgs.gov/coastal-changes-and-impacts/gmted2010">GMTED2010</a>.
+RBT styles and icons by the <a href="https://www.agc.army.mil/">US Army Geospatial Center</a>,
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+"""
+
+# guide.css, versions.js and guide.js are the feature guide's own, copied from
+# RBT-Public by scripts/assemble.py. rbt.css comes last so it can adjust them.
+extra_css = [
+  "feature-guide/assets/guide.css",
+  "assets/rbt.css",
+]
+extra_javascript = [
+  "feature-guide/assets/versions.js",
+  "feature-guide/assets/guide.js",
+]
+
+# >>> nav: written by scripts/assemble.py from sources.toml. Do not edit by hand.
+nav = [
+  { "Home" = "index.md" },
+  { "Feature Guide" = [
+    "feature-guide/index.md",
+    { "Features" = [
+      "feature-guide/features/index.md",
+      { "Administrative Boundary" = "feature-guide/features/administrative-boundary.md" },
+      { "Administrative Subdivision" = "feature-guide/features/administrative-subdivision.md" },
+      { "Apron / Taxiway" = "feature-guide/features/apron-taxiway.md" },
+      { "Bare Rock" = "feature-guide/features/bare-rock.md" },
+      { "Bathymetry" = "feature-guide/features/bathymetry.md" },
+      { "Bridge" = "feature-guide/features/bridge.md" },
+      { "Building" = "feature-guide/features/building.md" },
+      { "Built Up Area" = "feature-guide/features/built-up-area.md" },
+      { "Bus Station" = "feature-guide/features/bus-station.md" },
+      { "Cable" = "feature-guide/features/cable.md" },
+      { "Cart Track, Cart Track Bridge / Tunnel" = "feature-guide/features/cart-track.md" },
+      { "Cemetery" = "feature-guide/features/cemetery.md" },
+      { "Communications Tower" = "feature-guide/features/communications-tower.md" },
+      { "Conservation Area" = "feature-guide/features/conservation-area.md" },
+      { "Cropland / Farmland" = "feature-guide/features/cropland.md" },
+      { "Dam" = "feature-guide/features/dam.md" },
+      { "Ditch" = "feature-guide/features/ditch.md" },
+      { "Electric Power Station" = "feature-guide/features/electric-power-station.md" },
+      { "Elevation Contour" = "feature-guide/features/elevation-contour.md" },
+      { "Ferry Crossing" = "feature-guide/features/ferry-crossing.md" },
+      { "Ferry Station" = "feature-guide/features/ferry-station.md" },
+      { "Ford" = "feature-guide/features/ford.md" },
+      { "Forest" = "feature-guide/features/forest.md" },
+      { "Glacier / Ice Shelf" = "feature-guide/features/glacier-ice-shelf.md" },
+      { "Golf Course" = "feature-guide/features/golf-course.md" },
+      { "Grain Elevator" = "feature-guide/features/grain-elevator.md" },
+      { "Grain Storage Structure" = "feature-guide/features/grain-storage-structure.md" },
+      { "Grassland" = "feature-guide/features/grassland.md" },
+      { "Helipad / Heliport" = "feature-guide/features/helipad-heliport.md" },
+      { "Helipad / Heliport (Closed)" = "feature-guide/features/helipad-heliport-closed.md" },
+      { "Hydrocarbons Field" = "feature-guide/features/hydrocarbons-field.md" },
+      { "Hypsographic Label" = "feature-guide/features/hypsographic-label.md" },
+      { "Inland Waterbody" = "feature-guide/features/inland-waterbody.md" },
+      { "Intermittent Canal" = "feature-guide/features/intermittent-canal.md" },
+      { "Intermittent River" = "feature-guide/features/intermittent-river.md" },
+      { "Island Label" = "feature-guide/features/island-label.md" },
+      { "Land Aerodrome / Runway" = "feature-guide/features/land-aerodrome-runway.md" },
+      { "Land Aerodrome (Not Intact)" = "feature-guide/features/land-aerodrome-not-intact.md" },
+      { "Land Cover (Small Scale)" = "feature-guide/features/land-cover-small-scale.md" },
+      { "Lighthouse" = "feature-guide/features/lighthouse.md" },
+      { "Lock" = "feature-guide/features/lock.md" },
+      { "Marsh / Bog" = "feature-guide/features/marsh-bog.md" },
+      { "Military Installation" = "feature-guide/features/military-installation.md" },
+      { "Navigable Canal" = "feature-guide/features/navigable-canal.md" },
+      { "Orchard" = "feature-guide/features/orchard.md" },
+      { "Park" = "feature-guide/features/park.md" },
+      { "Pedestrian Way" = "feature-guide/features/pedestrian-way.md" },
+      { "Pipeline" = "feature-guide/features/pipeline.md" },
+      { "Port" = "feature-guide/features/port.md" },
+      { "Power Substation" = "feature-guide/features/power-substation.md" },
+      { "Pumping Station" = "feature-guide/features/pumping-station.md" },
+      { "Radar Station" = "feature-guide/features/radar-station.md" },
+      { "Railway" = "feature-guide/features/railway.md" },
+      { "Railway Sidetrack" = "feature-guide/features/railway-sidetrack.md" },
+      { "Railway / Sidetrack (Not Intact)" = "feature-guide/features/railway-sidetrack-not-intact.md" },
+      { "Railway Station" = "feature-guide/features/railway-station.md" },
+      { "Railway / Subway Platform" = "feature-guide/features/railway-subway-platform.md" },
+      { "Railway Tunnel" = "feature-guide/features/railway-tunnel.md" },
+      { "Railway Tunnel (Not Intact)" = "feature-guide/features/railway-tunnel-not-intact.md" },
+      { "Railway Yard" = "feature-guide/features/railway-yard.md" },
+      { "Reef" = "feature-guide/features/reef.md" },
+      { "Rice Field" = "feature-guide/features/rice-field.md" },
+      { "Rig" = "feature-guide/features/rig.md" },
+      { "River" = "feature-guide/features/river.md" },
+      { "Road" = "feature-guide/features/road.md" },
+      { "Road (Unpaved)" = "feature-guide/features/road-unpaved.md" },
+      { "Road / Bridge (Not Intact)" = "feature-guide/features/road-bridge-not-intact.md" },
+      { "Roadside Rest Area" = "feature-guide/features/roadside-rest-area.md" },
+      { "Runway (Not Intact)" = "feature-guide/features/runway-not-intact.md" },
+      { "Sand Dunes / Beach" = "feature-guide/features/sand-dunes-beach.md" },
+      { "Seaplane Run" = "feature-guide/features/seaplane-run.md" },
+      { "Shingle / Shoal" = "feature-guide/features/shingle-shoal.md" },
+      { "Sports Ground" = "feature-guide/features/sports-ground.md" },
+      { "Stadium" = "feature-guide/features/stadium.md" },
+      { "Storage Tank" = "feature-guide/features/storage-tank.md" },
+      { "Subway" = "feature-guide/features/subway.md" },
+      { "Subway (Not Intact)" = "feature-guide/features/subway-not-intact.md" },
+      { "Swamp" = "feature-guide/features/swamp.md" },
+      { "Swamp (Mangrove)" = "feature-guide/features/swamp-mangrove.md" },
+      { "Thicket / Brush / Scrub" = "feature-guide/features/thicket-brush-scrub.md" },
+      { "Tidal Water" = "feature-guide/features/tidal-water.md" },
+      { "Tower (Non-Communication)" = "feature-guide/features/tower-non-communication.md" },
+      { "Trail / Foot Path / Cycleway" = "feature-guide/features/trail-foot-path-cycleway.md" },
+      { "Tunnel (Road)" = "feature-guide/features/tunnel.md" },
+      { "Vineyard" = "feature-guide/features/vineyard.md" },
+      { "Water Aerodrome" = "feature-guide/features/water-aerodrome.md" },
+      { "Water Tower" = "feature-guide/features/water-tower.md" },
+      { "Wetland (Small Scale)" = "feature-guide/features/wetland-small-scale.md" },
+      { "Wind Farm" = "feature-guide/features/wind-farm.md" },
+      { "Wind Turbine (Offshore)" = "feature-guide/features/wind-turbine-offshore.md" },
+      { "Wind Turbine (Onshore)" = "feature-guide/features/wind-turbine-onshore.md" },
+    ] },
+    { "Changes by version" = "feature-guide/changes.md" },
+  ] },
+  { "Deploy RBT" = [
+    "rbt-local/index.md",
+    { "Architecture" = "rbt-local/architecture.md" },
+    { "Install" = [
+      { "macOS" = "rbt-local/install-macos.md" },
+      { "Linux" = "rbt-local/install-linux.md" },
+      { "Windows" = "rbt-local/install-windows.md" },
+    ] },
+    { "Verify" = "rbt-local/verify.md" },
+    { "Operations" = "rbt-local/operations.md" },
+    { "GIS clients" = "rbt-local/gis-clients.md" },
+    { "Advanced" = [
+      { "Without nginx" = "rbt-local/advanced-deployment.md" },
+      { "EPSG:4087" = "rbt-local/deployment-4087.md" },
+      { "Map data from S3 (PMTiles)" = "rbt-local/deployment-pmtiles-s3.md" },
+    ] },
+    { "Troubleshooting" = "rbt-local/troubleshooting.md" },
+  ] },
+  { "Build Tiles" = [
+    "abt/index.md",
+    { "Overview" = [
+      { "Pipeline" = "abt/overview/pipeline.md" },
+      { "Architecture" = "abt/overview/architecture.md" },
+      { "Repository Tour" = "abt/overview/repo-tour.md" },
+      { "Working Directory" = "abt/overview/working-directory.md" },
+      { "Glossary" = "abt/overview/glossary.md" },
+      { "Data Sources & Licensing" = "abt/overview/data-sources.md" },
+    ] },
+    { "Install & Deploy" = [
+      { "Prerequisites" = "abt/install/prerequisites.md" },
+      { "Ubuntu Setup" = "abt/install/ubuntu.md" },
+      { "Configuration" = "abt/install/configuration.md" },
+      { "Performance & Sizing" = "abt/install/performance.md" },
+    ] },
+    { "Walkthroughs" = [
+      { "Norway (small extract)" = "abt/walkthroughs/norway.md" },
+      { "Planet (full build)" = "abt/walkthroughs/planet.md" },
+      { "init.sh Orchestrator" = "abt/walkthroughs/init-sh.md" },
+    ] },
+    { "Pipeline Stages" = [
+      { "Download" = "abt/pipeline/download.md" },
+      { "Import" = "abt/pipeline/import.md" },
+      { "Carto" = "abt/pipeline/carto.md" },
+      { "Export" = "abt/pipeline/export.md" },
+      { "Bundler" = "abt/pipeline/bundler.md" },
+      { "Vundler" = "abt/pipeline/vundler.md" },
+      { "Overture Buildings" = "abt/pipeline/overture.md" },
+    ] },
+    { "Troubleshooting" = "abt/reference/troubleshooting.md" },
+  ] },
+  { "Reference" = [
+    { "Tile schema" = [
+      { "Overview" = "abt/schema/index.md" },
+      { "Database Schema" = "abt/schema/database.md" },
+      { "OSM Mappings" = "abt/schema/osm-mappings.md" },
+      { "Auxiliary Data" = "abt/schema/aux-data.md" },
+      { "Carto SQL" = "abt/schema/carto-sql.md" },
+      { "Layer Registry" = "abt/schema/layers.md" },
+      { "Tile Metadata" = "abt/schema/tile-metadata.md" },
+      { "Adding a Layer" = "abt/schema/adding-a-layer.md" },
+    ] },
+    { "Command-line tools" = [
+      { "abt-tools CLI" = "abt/reference/cli.md" },
+      { "vundler-rs" = "abt/reference/vundler-rs.md" },
+    ] },
+  ] },
+  { "Project" = [
+    { "Tile pipeline" = [
+      { "Contributing" = "abt/project/contributing.md" },
+      { "Testing" = "abt/project/testing.md" },
+      { "Code Review Findings" = "abt/project/code-review-findings.md" },
+      { "Code Review, September 2026" = "abt/project/code-review-2026-09.md" },
+      { "Code Review, November 2026" = "abt/project/code-review-2026-11.md" },
+      { "Security" = "abt/project/security.md" },
+      { "Upstream Mirrors" = "abt/project/mirrors.md" },
+    ] },
+    { "RBT Local release notes" = "rbt-local/release-notes.md" },
+  ] },
+]
+# <<< nav
+
+[project.theme]
+language = "en"
+logo = "assets/logo.svg"
+favicon = "assets/favicon.svg"
+features = [
+  "content.code.copy",
+  "content.code.select",
+  "content.code.annotate",
+  "content.footnote.tooltips",
+  "content.tabs.link",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.tabs.sticky",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+# Public Sans is the typeface of the U.S. Web Design System.
+[project.theme.font]
+text = "Public Sans"
+code = "JetBrains Mono"
+
+# Both schemes take their colours from the maps: see docs/assets/rbt.css.
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/ReleasableBasemapTiles"
+name = "ReleasableBasemapTiles on GitHub"
+
+# Example maps open full size when selected. The feature index's thumbnails
+# are links already.
+[project.plugins.glightbox]
+skip_classes = ["thumb"]
+
+# The extensions the three sources' pages are written for.
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.mark = {}
+pymdownx.tilde = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tasklist.custom_checkbox = true
+
+# abt's pages include parts of files from its repository, by paths from its
+# root (.sources/abt) or its docs folder. The landing page includes
+# .build/build-info.md, which scripts/assemble.py writes.
+[project.markdown_extensions.pymdownx.snippets]
+base_path = [".sources/abt", ".sources/abt/docs", "."]
+check_paths = true
