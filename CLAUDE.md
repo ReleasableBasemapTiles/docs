@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The build for the unified Releasable Basemap Tiles documentation site (<https://releasablebasemaptiles.github.io/docs/>), made with [Zensical](https://zensical.org). Almost none of the site's pages live here. They are pulled at build time from three other repositories in the `ReleasableBasemapTiles` organization (RBT-Public, rbt-local, abt), listed in `sources.toml`.
 
-What is authored here: `docs/index.md` (home page), `docs/assets/` (CSS, logo, hero images), `sources.toml`, `zensical.toml`, the two scripts and their tests, and the workflow.
+What is authored here: `docs/index.md` (home page), `docs/assets/` (CSS, logo, the home page map's script, still images and vendored map library), `sources.toml`, `zensical.toml`, the two scripts and their tests, and the workflow.
 
 **Do not edit anything under `docs/abt/`, `docs/rbt-local/`, `docs/feature-guide/`, `.sources/` or `.build/`.** They are generated, ignored by git, and overwritten by the next build. To change a page's content, edit the file in its own repository (each built page ends with a "Source" link to it). To change how a page is transformed on the way in, edit `scripts/assemble.py`.
 
@@ -79,13 +79,24 @@ All of these go through `_outside_code`, which skips fenced code blocks. Keep ne
 - Zensical is pinned in `requirements.txt` because `rbt.css` and the feature guide's `guide.js` depend on the theme's markup. Treat a version bump as a change that needs a visual check.
 - `check_links.py` reads the built HTML in `site/`, not Markdown, and resolves absolute links against the path in `site_url` (`/docs/`). It covers links Zensical's own `--strict` check does not: raw HTML links and anchors in pages copied from the sources.
 
+### Home page map
+
+The map in `docs/index.md` works at two levels, and both must keep working:
+
+- **No script:** six radio inputs (`#rbt-style-<name>`) and six still images in `docs/assets/hero/`. `rbt.css` shows the image of the checked input with sibling selectors, so a seventh style needs an input, an image, a label, and a line in each of those selector lists. Unchosen images are `display: none` and `loading="lazy"`, so they are not downloaded until chosen. Keep `off-glb` on each image, or the lightbox plugin opens it on a click.
+- **`docs/assets/hero-map.js`:** adds "Explore the map", which loads MapLibre GL JS from `docs/assets/vendor/maplibre-gl/` on the first click and draws the checked style from the public tile server. It then keeps the corner coordinates, the scale bar (`--rbt-scale`) and the "RBT viewer" link true to the view. Nothing from the library or the tile server may be requested before that click. The script runs on every page through `document$` and removes its map when the page is left.
+
+The figure's `data-server`, `data-center` and `data-zoom` and each input's `value` (the tile server's style id) are the only places the view and styles are named. The still images are the tile server's own render of that view: `<server>/styles/<ID>/static/<lng>,<lat>,<zoom + 1>/480x300@2x.webp` (its static endpoint counts zoom one higher than MapLibre does).
+
+MapLibre is pinned to the version the tile server's viewer runs. `VERSION.txt` beside it records the release and checksum. Replace all five files together, and check the home page in a browser.
+
 ### Error handling convention
 
 Problems the person running the build can fix are raised as `AssembleError` with a message that says what to do, and reported by `main()` as `error: ...` with no traceback. Follow that for new failure modes instead of letting exceptions escape.
 
 ### Tests
 
-`tests/` covers only the pure functions (nav building, TOML writing, slugging, link rewriting, the link checker). `fetch`, `render` and `build` touch the network and filesystem and are exercised by the workflow, not by pytest.
+`tests/` covers only the pure functions (nav building, TOML writing, slugging, link rewriting, the link checker). `fetch`, `render` and `build` touch the network and filesystem and are exercised by the workflow, not by pytest. `hero-map.js` has no automated test: check it in a browser (`zensical serve`) after changing it, the home page markup or the MapLibre version.
 
 ## CI and publishing
 

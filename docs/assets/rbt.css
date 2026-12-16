@@ -220,15 +220,18 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   overflow: hidden;
 }
 
+/* Only the chosen style's image is laid out, so the other five are not
+   downloaded until a reader asks for them (they are loading="lazy"). Where the
+   browser can animate `display`, one image fades into the next. */
 .md-typeset .rbt-sheet__map img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: none;
   opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+  transition: opacity 0.25s ease, display 0.25s allow-discrete;
 }
 
 .rbt-sheet__pick {
@@ -242,10 +245,90 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 
 #rbt-style-topo:checked ~ .rbt-sheet__frame .rbt-sheet__img--topo,
 #rbt-style-dark:checked ~ .rbt-sheet__frame .rbt-sheet__img--dark,
-#rbt-style-overlay:checked ~ .rbt-sheet__frame .rbt-sheet__img--overlay {
+#rbt-style-overlay:checked ~ .rbt-sheet__frame .rbt-sheet__img--overlay,
+#rbt-style-brown:checked ~ .rbt-sheet__frame .rbt-sheet__img--brown,
+#rbt-style-gray:checked ~ .rbt-sheet__frame .rbt-sheet__img--gray,
+#rbt-style-light:checked ~ .rbt-sheet__frame .rbt-sheet__img--light {
+  display: block;
   opacity: 1;
+}
+
+/* Not the Topographic image: it is the one shown when the page opens, which
+   should not fade in, and it lies under the others, so the image leaving
+   fades out over it. */
+@starting-style {
+  #rbt-style-dark:checked ~ .rbt-sheet__frame .rbt-sheet__img--dark,
+  #rbt-style-overlay:checked ~ .rbt-sheet__frame .rbt-sheet__img--overlay,
+  #rbt-style-brown:checked ~ .rbt-sheet__frame .rbt-sheet__img--brown,
+  #rbt-style-gray:checked ~ .rbt-sheet__frame .rbt-sheet__img--gray,
+  #rbt-style-light:checked ~ .rbt-sheet__frame .rbt-sheet__img--light {
+    opacity: 0;
+  }
+}
+
+/* The live map, which docs/assets/hero-map.js puts over the image when a
+   reader chooses "Explore the map". It is laid out but unseen until it has
+   drawn. The two-class selector outranks MapLibre's own `position`. */
+.rbt-sheet__map .rbt-sheet__live {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.rbt-sheet--live .rbt-sheet__map .rbt-sheet__live {
   visibility: visible;
-  transition-delay: 0s;
+}
+
+.rbt-sheet__explore,
+.rbt-sheet__expand {
+  position: absolute;
+  z-index: 2;
+  left: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--rbt-neatline);
+  background: var(--rbt-neatline);
+  color: var(--md-default-bg-color);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.rbt-sheet__explore {
+  bottom: 0.5rem;
+}
+
+.rbt-sheet__expand {
+  top: 0.5rem;
+}
+
+.rbt-sheet__explore:hover:not(:disabled),
+.rbt-sheet__expand:hover {
+  border-color: var(--md-accent-fg-color);
+  background: var(--md-accent-fg-color);
+}
+
+.rbt-sheet__explore:focus-visible,
+.rbt-sheet__expand:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
+.rbt-sheet__explore:disabled {
+  cursor: progress;
+}
+
+.rbt-sheet__explore[hidden],
+.rbt-sheet__expand[hidden] {
+  display: none;
+}
+
+.md-typeset .rbt-sheet__note {
+  margin: 0.5rem 0 0;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
 }
 
 .rbt-sheet__margin {
@@ -257,42 +340,68 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   margin-top: 0.5rem;
 }
 
+/* Two rows of three: the styles that are maps in their own right, and the
+   canvas styles made to sit under other data. Both rows share one column
+   width, so the six buttons line up. */
 .rbt-sheet__styles {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+}
+
+.rbt-sheet__kind {
+  font-size: 0.6rem;
+  line-height: 1.2;
+  text-align: left;
+  color: var(--md-default-fg-color--light);
+}
+
+.rbt-sheet__set {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border: 1px solid var(--rbt-neatline);
 }
 
-.rbt-sheet__styles label {
-  padding: 0.3rem 0.7rem;
+.rbt-sheet__set label {
+  padding: 0.3rem 0.55rem;
   font-size: 0.65rem;
   font-weight: 600;
   line-height: 1.2;
+  text-align: center;
   cursor: pointer;
   user-select: none;
 }
 
-.rbt-sheet__styles label + label {
+.rbt-sheet__set label + label {
   border-left: 1px solid var(--rbt-neatline);
 }
 
 #rbt-style-topo:checked ~ .rbt-sheet__margin label[for="rbt-style-topo"],
 #rbt-style-dark:checked ~ .rbt-sheet__margin label[for="rbt-style-dark"],
-#rbt-style-overlay:checked ~ .rbt-sheet__margin label[for="rbt-style-overlay"] {
+#rbt-style-overlay:checked ~ .rbt-sheet__margin label[for="rbt-style-overlay"],
+#rbt-style-brown:checked ~ .rbt-sheet__margin label[for="rbt-style-brown"],
+#rbt-style-gray:checked ~ .rbt-sheet__margin label[for="rbt-style-gray"],
+#rbt-style-light:checked ~ .rbt-sheet__margin label[for="rbt-style-light"] {
   background: var(--rbt-neatline);
   color: var(--md-default-bg-color);
 }
 
 #rbt-style-topo:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-topo"],
 #rbt-style-dark:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-dark"],
-#rbt-style-overlay:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-overlay"] {
+#rbt-style-overlay:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-overlay"],
+#rbt-style-brown:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-brown"],
+#rbt-style-gray:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-gray"],
+#rbt-style-light:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-light"] {
   outline: 2px solid var(--md-accent-fg-color);
   outline-offset: 2px;
 }
 
-/* 5 km is 35.05% of this map's width (zoom 11 at 38.95°N), so the bar stays
-   true at any size. The 14px is the frame around the map. */
+/* 5 km is 35.05% of the still image's width (zoom 11 at 38.95°N), so the bar
+   stays true at any size. The 14px is the frame around the map. Once the map
+   is live, hero-map.js sets --rbt-scale and the label as the view changes. */
 .rbt-sheet__scale {
-  flex: 0 0 calc((100% - 14px) * 0.3505);
+  flex: 0 0 calc((100% - 14px) * var(--rbt-scale, 0.3505));
   font-size: 0.55rem;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
@@ -325,7 +434,49 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   color: var(--md-default-fg-color--light);
 }
 
-/* The four things a reader comes here to do. */
+/* "Expand map" gives the sheet the full width of the page and a taller
+   frame. Full screen (MapLibre's own button) shows the whole sheet, margin
+   and all, so the style buttons and scale stay in reach. */
+.rbt-hero--expanded {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rbt-hero--expanded .rbt-sheet__map {
+  aspect-ratio: auto;
+  height: min(72vh, 44rem);
+}
+
+.md-typeset .rbt-sheet:fullscreen,
+.md-typeset .rbt-sheet.maplibregl-pseudo-fullscreen {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0.8rem;
+  background: var(--md-default-bg-color);
+}
+
+.rbt-sheet:fullscreen .rbt-sheet__frame,
+.rbt-sheet.maplibregl-pseudo-fullscreen .rbt-sheet__frame {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.rbt-sheet:fullscreen .rbt-sheet__map,
+.rbt-sheet.maplibregl-pseudo-fullscreen .rbt-sheet__map {
+  flex: 1 1 auto;
+  aspect-ratio: auto;
+  height: auto;
+}
+
+.rbt-sheet:fullscreen .rbt-sheet__expand,
+.rbt-sheet.maplibregl-pseudo-fullscreen .rbt-sheet__expand {
+  display: none;
+}
+
+/* The groups of things a reader comes here for. */
 .rbt-paths {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -341,6 +492,9 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 
 .rbt-path--wide {
   grid-column: 1 / -1;
+}
+
+.rbt-path:last-child {
   border-bottom: 0;
 }
 
@@ -399,6 +553,18 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 @media screen and (max-width: 44.99em) {
   .rbt-paths {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Each row's name goes above its three buttons, which take the full width
+     of the sheet. */
+  .rbt-sheet__styles {
+    flex: 1 1 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+  }
+
+  .rbt-sheet__set + .rbt-sheet__kind {
+    margin-top: 0.3rem;
   }
 }
 
