@@ -25,6 +25,7 @@ build.
 | `scripts/check_links.py` | Checks every internal link, image and `#anchor` in the built site |
 | `zensical.toml` | Site settings for [Zensical](https://zensical.org). The `nav` block between the marker lines is generated |
 | `docs/index.md`, `docs/assets/` | The home page, colours, logo and favicon |
+| `docs/assets/hero-map.js`, `docs/assets/hero/`, `docs/assets/vendor/maplibre-gl/` | The home page's map: the script that makes it live, the still image of each style, and the map library |
 | `.github/workflows/docs.yml` | Builds, checks and publishes the site |
 | `tests/` | Tests for the two scripts |
 
@@ -111,8 +112,33 @@ title = "Build Tiles"
 items = ["abt:Overview", "abt:New section"]
 ```
 
+## Change the home page map
+
+The map on the home page is a still image of each style until a reader chooses
+"Explore the map", which loads the map library and draws the live map from the
+public tile server.
+
+- The styles offered are the radio inputs in `docs/index.md`. Each has a still
+  image in `docs/assets/hero/`, drawn by the tile server. For the Brown style:
+
+  ```bash
+  curl -o docs/assets/hero/brown.webp "https://tileserver.releasablebasemaptiles.io/styles/RBT-BROWN/static/-77.4565,38.9531,12/480x300@2x.webp"
+  ```
+
+  The `12` is the map's zoom level 11: the tile server's still images count
+  zoom one higher than the live map does.
+- `docs/assets/rbt.css` names each style where it shows the chosen image and
+  marks the chosen button, so a new style is added there too.
+- The map library, MapLibre GL JS, is kept in `docs/assets/vendor/maplibre-gl/`
+  at the version the tile server's own viewer runs. `VERSION.txt` in that
+  folder says which, and how to replace it.
+
 ## Compute impact
 
 The site builds on GitHub-hosted runners in a public repository, which GitHub
 does not charge for. A build takes about 5 minutes with the image cache warm
 and about 20 minutes without it. It uses no AWS resources.
+
+The home page's live map reads styles and tiles from the public RBT tile
+server, but only for a reader who chooses "Explore the map". A visit that does
+not adds no request to that server.
