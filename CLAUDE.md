@@ -1,0 +1,96 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this repository is
+
+The build for the unified Releasable Basemap Tiles documentation site (<https://releasablebasemaptiles.github.io/docs/>), made with [Zensical](https://zensical.org). Almost none of the site's pages live here. They are pulled at build time from three other repositories in the `ReleasableBasemapTiles` organization (RBT-Public, rbt-local, abt), listed in `sources.toml`.
+
+What is authored here: `docs/index.md` (home page), `docs/assets/` (CSS, logo, hero images), `sources.toml`, `zensical.toml`, the two scripts and their tests, and the workflow.
+
+**Do not edit anything under `docs/abt/`, `docs/rbt-local/`, `docs/feature-guide/`, `.sources/` or `.build/`.** They are generated, ignored by git, and overwritten by the next build. To change a page's content, edit the file in its own repository (each built page ends with a "Source" link to it). To change how a page is transformed on the way in, edit `scripts/assemble.py`.
+
+## Commands
+
+Requires Python 3.11+ (CI uses 3.13) and Node.js 24. The venv is `.venv/`.
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+
+# The pipeline, in order
+.venv/bin/python scripts/assemble.py fetch     # download the three sources into .sources/
+.venv/bin/python scripts/assemble.py render    # draw the feature guide's map images (see below)
+.venv/bin/python scripts/assemble.py build     # copy pages into docs/<mount>/, rewrite nav in zensical.toml
+.venv/bin/zensical serve                       # preview at http://localhost:8000/docs/
+
+# The checks CI runs
+.venv/bin/pytest -q
+.venv/bin/zensical build --clean --strict
+.venv/bin/python scripts/check_links.py
+
+# One test
+.venv/bin/pytest -q tests/test_assemble.py::test_nav_toml_round_trips
+```
+
+`render` needs a one-time setup and network access to the public RBT tile server. The first run takes about 15 minutes; later runs redraw only what changed:
+
+```bash
+(cd .sources/RBT-Public/feature-guide && npm ci && npx playwright install chromium)
+```
+
+There is no linter configured. `# noqa` comments in the scripts follow Ruff's rule names.
+
+## Architecture
+
+### Pipeline
+
+`sources.toml` → `assemble.py fetch` → `assemble.py render` → `assemble.py build` → `zensical build` → `check_links.py`
+
+- **fetch** downloads each source as GitHub's tarball of `repo@ref` into `.sources/<repo-name>/` and writes `.source.json` (repo, ref, commit sha) into it. No git or credentials are involved; the sources are public. Paths in `KEEP` (the feature guide's rendered maps, build manifest and `node_modules`) are carried over from the previous checkout so a re-fetch does not throw away 15 minutes of rendering.
+- **render** runs the feature guide's own tooling inside its checkout (`npm run render`, then `tools/pages.py`), which produces its Markdown pages and `mkdocs.yml`. `build` fails with a pointer to `render` if this has not been done.
+- **build** does everything else, per source: copies its pages to `docs/<mount>/`, post-processes each Markdown file, builds the navigation, and writes `.build/build-info.md`.
+
+### Source kinds
+
+Each source in `sources.toml` has a `kind` that maps to a function in `KINDS` (`_abt`, `_rbt_local`, `_feature_guide`). Each returns the folder of pages as that source publishes them, the text of its `mkdocs.yml`, and an `origin(page)` function giving the path in the source repository that a page was made from (used for the "Source" link). Adding a fourth source means adding a kind function. `_rbt_local` runs that repository's own `scripts/prepare_pages.py` first, which turns `README.md` into `index.md` and `CHANGELOG.md` into `release-notes.md`.
+
+### Navigation is generated, in two layers
+
+1. Each source's own `mkdocs.yml` nav decides which pages exist and their order within a section. A page added to an existing section upstream appears here with no change to this repository.
+2. `[[tabs]]` in `sources.toml` arranges those sections under this site's top-level tabs, using selectors like `"abt:Reference > Troubleshooting"` with optional `as` (retitle) and `except` (leave out children, to place them under another tab).
+
+`build_nav` enforces that **every page in every source's nav is placed by some tab**. A new top-level section upstream therefore stops the build and names the unplaced pages; the fix is to add a selector to `sources.toml`. A selector that matches nothing (renamed or removed upstream) also stops the build.
+
+The result is written into `zensical.toml` between the `# >>> nav` and `# <<< nav` marker lines. Never edit that block by hand, and never remove the markers. `assemble.py build` changing that block is expected when a source adds, moves or removes a page; commit the change.
+
+### Per-page transformations in `build`
+
+- `add_heading_ids` (rbt-local only): rbt-local's pages link to headings using GitHub's anchor slugs, which differ from Zensical's (GitHub keeps doubled hyphens). Each heading gets its GitHub slug as an explicit `{ #id }`.
+- `rewrite_site_links`: links to a source's own published site (the `[links]` table in `sources.toml`) are rewritten to relative links to the same page on this site, when that page exists here.
+- `source_line`: appends the "Source" link.
+
+All of these go through `_outside_code`, which skips fenced code blocks. Keep new Markdown rewrites inside it.
+
+### Coupling to know about
+
+- `zensical.toml` `pymdownx.snippets.base_path` includes `.sources/abt` and `.sources/abt/docs`, because abt's pages include files from its repository by path. So `zensical build` needs `.sources/` present, not just `docs/`.
+- `docs/index.md` includes `.build/build-info.md` via a snippet, so the home page fails under `check_paths` until `assemble.py build` has run.
+- `extra_css` / `extra_javascript` load `guide.css`, `versions.js` and `guide.js` from the copied feature guide. `docs/assets/rbt.css` is loaded last to adjust them.
+- Zensical is pinned in `requirements.txt` because `rbt.css` and the feature guide's `guide.js` depend on the theme's markup. Treat a version bump as a change that needs a visual check.
+- `check_links.py` reads the built HTML in `site/`, not Markdown, and resolves absolute links against the path in `site_url` (`/docs/`). It covers links Zensical's own `--strict` check does not: raw HTML links and anchors in pages copied from the sources.
+
+### Error handling convention
+
+Problems the person running the build can fix are raised as `AssembleError` with a message that says what to do, and reported by `main()` as `error: ...` with no traceback. Follow that for new failure modes instead of letting exceptions escape.
+
+### Tests
+
+`tests/` covers only the pure functions (nav building, TOML writing, slugging, link rewriting, the link checker). `fetch`, `render` and `build` touch the network and filesystem and are exercised by the workflow, not by pytest.
+
+## CI and publishing
+
+`.github/workflows/docs.yml` runs the full pipeline on pull requests (uploads the site as the `docs-site` artifact, does not publish), on pushes to `main`, nightly at 07:17 UTC (to pick up upstream changes), and on `workflow_dispatch`. A failed build publishes nothing. Because of the nightly run, a build can break with no change to this repository: check what changed in the three sources first.
+
+Rendered map images are cached in CI keyed on the feature guide's inputs; a cold cache makes the build take about 20 minutes instead of 5.
+
+When the feature guide is merged into RBT-Public's `main`, change `ref` under `[sources.feature-guide]` in `sources.toml` to `"main"`.
