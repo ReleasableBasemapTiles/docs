@@ -1,8 +1,9 @@
 // The map on the home page. It starts as a still image of each style, switched
 // by radio buttons with no script at all (see docs/index.md and rbt.css). This
-// file adds "Explore the map": the first click loads MapLibre GL JS from
-// assets/vendor/maplibre-gl/ and puts a live map of the chosen style over the
-// image, at the same view. Nothing is fetched from the library or the tile
+// file puts buttons in the radio buttons' place, which work where form inputs
+// are blocked, and adds "Explore the map": the first click loads MapLibre GL JS
+// from assets/vendor/maplibre-gl/ and puts a live map of the chosen style over
+// the image, at the same view. Nothing is fetched from the library or the tile
 // server before that click. Before and after it, the file keeps the zoom line
 // and the scale bars in the sheet's margin true to what is shown.
 //
@@ -103,7 +104,19 @@
   function setup(figure) {
     const hero = figure.closest(".rbt-hero");
     const frame = figure.querySelector(".rbt-sheet__map");
-    const picks = [...figure.querySelectorAll("input.rbt-sheet__pick")];
+    // The styles, as the page offers them without scripting: a radio button,
+    // whose value is the tile server's name for the style, its label in the
+    // sheet's margin, and its still image.
+    const styles = [...figure.querySelectorAll("input.rbt-sheet__pick")]
+      .map(input => ({
+        id: input.value,
+        input,
+        label: figure.querySelector(`label[for="${input.id}"]`),
+        image: frame.querySelector(`.rbt-sheet__img--${input.id.replace("rbt-style-", "")}`),
+      }))
+      .filter(style => style.label);
+    if (!styles.length) return;
+    let current = styles.find(style => style.input.checked) ?? styles[0];
     const viewer = figure.querySelector("[data-rbt-viewer]");
     const scale = figure.querySelector(".rbt-sheet__scale");
     const zoomLine = figure.querySelector("[data-rbt-zoom]");
@@ -119,7 +132,7 @@
     let home = start; // the view the live map opens at
     let view = { ...start };
 
-    const chosen = () => (picks.find(p => p.checked) ?? picks[0]).value;
+    const chosen = () => current.id;
     const styleUrl = () => `${server}/styles/${chosen()}/style.json`;
 
     // "Open this view in the RBT viewer" follows the chosen style, and the
@@ -129,11 +142,38 @@
       const zoom = Math.round(view.zoom * 100) / 100;
       viewer.href = `${server}/styles/${chosen()}/?vector#${zoom}/${view.lat.toFixed(4)}/${view.lng.toFixed(4)}`;
     };
-    picks.forEach(p => p.addEventListener("change", () => {
+
+    // The chosen style's button is pressed and its image is the one shown
+    // (see .rbt-sheet__img--on in rbt.css). Once the map is live there are no
+    // images left, and the map takes the style.
+    function choose(style) {
+      current = style;
+      styles.forEach(s => {
+        s.button.setAttribute("aria-pressed", String(s === style));
+        s.image?.classList.toggle("rbt-sheet__img--on", s === style);
+      });
       link();
       if (live?.figure === figure) live.map.setStyle(styleUrl());
-    }));
-    link();
+    }
+
+    // A button for each style, in place of its label and radio button. Form
+    // inputs cannot be relied on: a web isolation service that opens a site
+    // read-only, as one .mil network did this one, lets a reader press
+    // buttons but not change a radio button, and the styles did nothing.
+    styles.forEach(style => {
+      style.button = document.createElement("button");
+      style.button.type = "button";
+      style.button.textContent = style.label.textContent;
+      style.button.addEventListener("click", () => { if (style !== current) choose(style); });
+      style.label.replaceWith(style.button);
+      style.input.remove();
+    });
+    figure.querySelectorAll(".rbt-sheet__set").forEach(set => {
+      set.setAttribute("role", "group");
+      const kind = set.previousElementSibling;
+      if (kind?.matches(".rbt-sheet__kind")) set.setAttribute("aria-label", kind.textContent.trim());
+    });
+    choose(current);
 
     // The zoom line and the two scale bars, for a map `width` CSS pixels
     // across at `metres` of ground to the pixel. The kilometre bar falls back

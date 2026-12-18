@@ -466,10 +466,15 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 #rbt-style-overlay:checked ~ .rbt-sheet__frame .rbt-sheet__img--overlay,
 #rbt-style-brown:checked ~ .rbt-sheet__frame .rbt-sheet__img--brown,
 #rbt-style-gray:checked ~ .rbt-sheet__frame .rbt-sheet__img--gray,
-#rbt-style-light:checked ~ .rbt-sheet__frame .rbt-sheet__img--light {
+#rbt-style-light:checked ~ .rbt-sheet__frame .rbt-sheet__img--light,
+.md-typeset .rbt-sheet__map img.rbt-sheet__img--on {
   display: block;
   opacity: 1;
 }
+
+/* The last selector in the rule above and in the one below is for a page with
+   scripting. There hero-map.js takes the radio buttons out, so the `:checked`
+   selectors match nothing, and marks the chosen image itself. */
 
 /* Not the Topographic image: it is the one shown when the page opens, which
    should not fade in, and it lies under the others, so the image leaving
@@ -479,7 +484,8 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   #rbt-style-overlay:checked ~ .rbt-sheet__frame .rbt-sheet__img--overlay,
   #rbt-style-brown:checked ~ .rbt-sheet__frame .rbt-sheet__img--brown,
   #rbt-style-gray:checked ~ .rbt-sheet__frame .rbt-sheet__img--gray,
-  #rbt-style-light:checked ~ .rbt-sheet__frame .rbt-sheet__img--light {
+  #rbt-style-light:checked ~ .rbt-sheet__frame .rbt-sheet__img--light,
+  .md-typeset .rbt-sheet__map img.rbt-sheet__img--on:not(.rbt-sheet__img--topo) {
     opacity: 0;
   }
 }
@@ -589,7 +595,12 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   border: 1px solid var(--rbt-neatline);
 }
 
-.rbt-sheet__set label {
+/* A style is a label for its radio button. With scripting it is a button,
+   which hero-map.js puts in the label's place: a browser that is not let
+   change form inputs (a web isolation service in read-only mode) still
+   presses buttons. Both are drawn the same. */
+.rbt-sheet__set label,
+.rbt-sheet__set button {
   padding: 0.3rem 0.55rem;
   font-size: 0.65rem;
   font-weight: 600;
@@ -599,7 +610,17 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   user-select: none;
 }
 
-.rbt-sheet__set label + label {
+.rbt-sheet__set button {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+}
+
+.rbt-sheet__set label + label,
+.rbt-sheet__set button + button {
   border-left: 1px solid var(--rbt-neatline);
 }
 
@@ -608,7 +629,8 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 #rbt-style-overlay:checked ~ .rbt-sheet__margin label[for="rbt-style-overlay"],
 #rbt-style-brown:checked ~ .rbt-sheet__margin label[for="rbt-style-brown"],
 #rbt-style-gray:checked ~ .rbt-sheet__margin label[for="rbt-style-gray"],
-#rbt-style-light:checked ~ .rbt-sheet__margin label[for="rbt-style-light"] {
+#rbt-style-light:checked ~ .rbt-sheet__margin label[for="rbt-style-light"],
+.rbt-sheet__set button[aria-pressed="true"] {
   background: var(--rbt-neatline);
   color: var(--md-default-bg-color);
 }
@@ -618,7 +640,8 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 #rbt-style-overlay:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-overlay"],
 #rbt-style-brown:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-brown"],
 #rbt-style-gray:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-gray"],
-#rbt-style-light:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-light"] {
+#rbt-style-light:focus-visible ~ .rbt-sheet__margin label[for="rbt-style-light"],
+.rbt-sheet__set button:focus-visible {
   outline: 2px solid var(--md-accent-fg-color);
   outline-offset: 2px;
 }

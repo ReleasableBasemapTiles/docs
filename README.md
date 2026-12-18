@@ -139,6 +139,11 @@ public tile server.
   zoom one higher than the live map does.
 - `docs/assets/rbt.css` names each style where it shows the chosen image and
   marks the chosen button, so a new style is added there too.
+- With scripting on, `docs/assets/hero-map.js` puts a button in the place of
+  each style's radio input and label. Some networks open sites through a web
+  isolation service that lets a reader press buttons but not change form
+  inputs, and there the labels did nothing. A style added to `docs/index.md`
+  gets its button without a change to the script.
 - The map library, MapLibre GL JS, is kept in `docs/assets/vendor/maplibre-gl/`
   at the version the tile server's own viewer runs. `VERSION.txt` in that
   folder says which, and how to replace it.
