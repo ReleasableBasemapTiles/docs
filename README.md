@@ -1,7 +1,7 @@
 # RBT documentation site
 
 One site for the Releasable Basemap Tiles documentation, published at
-<https://releasablebasemaptiles.github.io/docs/>.
+<https://releasablebasemaptiles.io/>.
 
 The pages are not written here. They are pulled from three repositories each
 time the site is built, so each page is still edited where it has always lived:
@@ -51,6 +51,14 @@ A build that fails (a broken link, or the tile server being unreachable while
 the feature guide's images are drawn) publishes nothing, and the site stays as
 it was.
 
+The site is served on the custom domain `releasablebasemaptiles.io`, set
+under **Settings > Pages > Custom domain** with **Enforce HTTPS** on. Its DNS
+is in Cloudflare, as GitHub's records with the proxy off (DNS only): four `A`
+and four `AAAA` records on the bare domain, and `www` as a `CNAME` to
+`releasablebasemaptiles.github.io`. GitHub redirects the old address,
+<https://releasablebasemaptiles.github.io/docs/>, and `www` to it. `site_url`
+in `zensical.toml` must name the same domain.
+
 GitHub turns off scheduled workflows in a repository with no activity for 60
 days. If the nightly build stops, turn it back on under **Actions > Docs >
 Enable workflow**.
@@ -73,7 +81,7 @@ needs to reach the public RBT tile server. Later runs redraw only what changed.
 .venv/bin/python scripts/assemble.py render
 ```
 
-Assemble the pages and preview the site at <http://localhost:8000/docs/>:
+Assemble the pages and preview the site at <http://localhost:8000/>:
 
 ```bash
 .venv/bin/python scripts/assemble.py build
