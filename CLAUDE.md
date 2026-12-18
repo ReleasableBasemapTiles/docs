@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The build for the unified Releasable Basemap Tiles documentation site (<https://releasablebasemaptiles.io/>), made with [Zensical](https://zensical.org). Almost none of the site's pages live here. They are pulled at build time from three other repositories in the `ReleasableBasemapTiles` organization (RBT-Public, rbt-local, abt), listed in `sources.toml`.
 
-What is authored here: `docs/index.md` (home page), `docs/assets/` (CSS, logo, favicon, the home page map's script, still images, and the vendored map library and fonts), `overrides/` (the RBT mark as a theme icon), `sources.toml`, `zensical.toml`, the two scripts and their tests, and the workflow.
+What is authored here: `docs/index.md` (home page), `docs/assets/` (CSS, logo, favicon, the home page map's script, the script that puts buttons over the theme's switches, still images, and the vendored map library and fonts), `overrides/` (the RBT mark as a theme icon), `sources.toml`, `zensical.toml`, the two scripts and their tests, and the workflow.
 
 **Do not edit anything under `docs/abt/`, `docs/rbt-local/`, `docs/feature-guide/`, `.sources/` or `.build/`.** They are generated, ignored by git, and overwritten by the next build. To change a page's content, edit the file in its own repository (each built page ends with a "Source" link to it). To change how a page is transformed on the way in, edit `scripts/assemble.py`.
 
@@ -75,7 +75,7 @@ All of these go through `_outside_code`, which skips fenced code blocks. Keep ne
 
 - `zensical.toml` `pymdownx.snippets.base_path` includes `.sources/abt` and `.sources/abt/docs`, because abt's pages include files from its repository by path. So `zensical build` needs `.sources/` present, not just `docs/`.
 - `docs/index.md` includes `.build/build-info.md` via a snippet, so the home page fails under `check_paths` until `assemble.py build` has run.
-- `extra_css` / `extra_javascript` load `guide.css`, `versions.js` and `guide.js` from the copied feature guide. `docs/assets/rbt.css` is loaded last to adjust them.
+- `extra_css` / `extra_javascript` load `guide.css`, `versions.js` and `guide.js` from the copied feature guide. `docs/assets/rbt.css` is loaded last to adjust them. `docs/assets/buttons.js` is the last script: it needs the version menu `guide.js` builds, and it must run after `hero-map.js` has removed the map's own inputs.
 - Zensical is pinned in `requirements.txt` because `rbt.css` and the feature guide's `guide.js` depend on the theme's markup. Treat a version bump as a change that needs a visual check.
 - The look is the RBT brand, Lifted Tile. Its tokens (graphite, amber, Amber Text, slate, paper, night, the state colours, the 2px radius) are at the top of `rbt.css`. The rules that are easy to break:
   - Release Amber `#F2A900` is a fill on light backgrounds, never text. On light, amber text is Amber Text `#8A5A00`. That is why the light scheme's accent and link colours are `#8A5A00` and the dark scheme's are `#F2A900`.
@@ -91,11 +91,33 @@ The map in `docs/index.md` works at two levels, and both must keep working:
 - **No script:** six radio inputs (`#rbt-style-<name>`) and six still images in `docs/assets/hero/`. `rbt.css` shows the image of the checked input with sibling selectors, so a seventh style needs an input, an image, a label, and a line in each of those selector lists. Unchosen images are `display: none` and `loading="lazy"`, so with scripting on they are not downloaded until chosen (a browser with scripting off ignores `loading="lazy"` and fetches all six). The inputs come first in the markup because the sibling selectors need that; `order` lays them out beside their labels, so a browser scrolling to the focused input stays at the labels. Keep `off-glb` on each image, or the lightbox plugin opens it on a click.
 - **`docs/assets/hero-map.js`:** puts a `<button>` in the place of each style's label and removes the radio inputs, then adds "Explore the map", which loads MapLibre GL JS from `docs/assets/vendor/maplibre-gl/` on the first click and draws the chosen style from the public tile server. It keeps the zoom and scale line and the kilometre and mile scale bars (`--rbt-km`, `--rbt-mi`) true to the frame's width, and once the map is live, those, the corner coordinates and the "RBT viewer" link true to the view. The 1:n is the true scale at the map's centre for a CSS pixel of 1/96 inch, not the feature guide's nominal scale for each zoom level. Nothing from the library or the tile server may be requested before that click. The script runs on every page through `document$` and removes its map when the page is left.
 
-**With scripting, the styles must not depend on a form input.** On a .mil network (2026-12-18) a web isolation service opened the site read-only: readers could press buttons, but a radio input could not be changed, so the style labels did nothing. That is why the script swaps them for buttons. It marks the chosen button with `aria-pressed` and the chosen image with `rbt-sheet__img--on`, and `rbt.css` draws both as its `:checked` rules do; with the inputs gone, those rules match nothing. A new style needs no change to the script. After changing the styles, check them three ways: normally, with scripting off, and with every `input` on the page disabled.
+**With scripting, the styles must not depend on a form input.** On a .mil network (2026-12-18) a web isolation service opened the site read-only: readers could press buttons, but a radio input could not be changed, so the style labels did nothing. That is why the script swaps them for buttons, and the buttons were confirmed to work on those machines the same day. It marks the chosen button with `aria-pressed` and the chosen image with `rbt-sheet__img--on`, and `rbt.css` draws both as its `:checked` rules do; with the inputs gone, those rules match nothing. A new style needs no change to the script. After changing the styles, check them three ways: normally, with scripting off, and with every `input` on the page disabled.
 
 The script reads the view and styles only from the figure's `data-server`, `data-center` and `data-zoom` and, for each input, its `value` (the tile server's style id), its `id` (`rbt-style-<name>` names the image `.rbt-sheet__img--<name>`) and its label's text. The no-script page states the same view in fixed text, so a change of view also means: the four corner coordinates, the zoom and scale line (`data-rbt-zoom`, the scale at the still image's own 480px), both scale bars' labels and their `aria-label`, and the viewer link's `href` in `docs/index.md`, the `--rbt-km` and `--rbt-mi` fallbacks in `rbt.css`, and new still images. The still images are the tile server's own render of that view: `<server>/styles/<ID>/static/<lng>,<lat>,<zoom + 1>/480x300@2x.webp` (its static endpoint counts zoom one higher than MapLibre does). The 480 is `STILL_WIDTH` in `hero-map.js`, which opens the live map on the same ground as the image where the frame is at least that wide.
 
 MapLibre is pinned to the version the tile server's viewer runs. `VERSION.txt` beside it records the release and checksum. Replace all five files together, and check the home page in a browser.
+
+### Controls where form inputs are refused
+
+The isolation service described under Home page map refuses every form input, and much of the theme is form inputs. The light and dark switch, the menu and its sections, search and "on this page" below about 1220px, and the tabs in a page are each a hidden checkbox or radio input switched by a `label[for]`. The feature guide's version menu is a `<select>` that `guide.js` builds. `docs/assets/buttons.js` makes all of these work by a button press. Known from that network: script-made buttons work and changes to attributes show (the home page map). Not yet confirmed there: these controls.
+
+- **Switches.** For each `label[for]` whose control is a checkbox or radio input, the script appends `<button class="rbt-press" tabindex="-1" aria-hidden="true">` and gives the label the class `rbt-switch`; `rbt.css` stretches the button over the label and draws nothing. One capturing `click` listener on the document takes a click anywhere in such a label: it cancels the label's own switching, sets `input.checked` (a disabled input accepts that from a script) and dispatches the `change` event the theme's script waits for. It also keeps each input's `checked` attribute in step with its state. The inputs stay, because the theme's CSS and script read them.
+- **Version menu.** The script hides `guide.js`'s `label.rbt-version-menu` and adds `.rbt-version-buttons` after it: a button that says the version and a list of buttons under it. A pick sets the `<select>`'s value and dispatches `change`, so `guide.js` stores and applies the choice as before. If the feature guide renames `select.rbt-version` or `.rbt-version-menu`, the script quietly does nothing and the drop-down shows again.
+- **Scripting off.** Nothing here runs and the CSS matches nothing. The theme's labels work as they always have.
+
+Where it leans on the pinned theme (check these after a Zensical bump):
+
+- The theme listens for `change` on the palette inputs, the tab inputs and `[data-md-toggle=search]`.
+- The theme links same-named tabs by marking a label `data-md-switching` and calling `input.click()`, which a refused input ignores. The script sets the inputs whose labels still carry the mark.
+- The theme closes the menu by `input.click()` on `[data-md-toggle=drawer]`. The script closes it on each page and on `hashchange`.
+- The theme wraps a tab label's text in a link that calls `label.click()`. The script leaves a click on a label's own link or button alone; that also keeps the logo link in the menu's title, which `rbt.css` raises above the press button.
+- `:where(.rbt-switch)` makes a label `position: relative` only where the theme sets no position (the menu's overlay is fixed, its titles sticky). If the theme ever set one of these labels back to `static`, its button would spread over the nearest positioned ancestor and take every click there.
+
+**Typing is not worked around, on purpose.** The search box and the feature table's filter (`input.rbt-filter`) are text inputs. If a network blocks typing into the site, that is its security control at work: do not capture keystrokes to feed them. The remedy is the network's administrators allowing the site.
+
+**With scripting, a new control must not depend on a form input.** Make it a `<button>`, or let it be a `label[for]` on a checkbox or radio input, which `buttons.js` picks up with no change.
+
+After changing `buttons.js`, its rules in `rbt.css`, the Zensical version or the feature guide's version menu, check in a browser three ways: normally, with scripting off, and with every `input`, `select` and `textarea` disabled. For each control the result must be the same as without the script. Two checks catch the dangerous failures: at the middle of every drawn switch label the top element is its `.rbt-press`, and no `.rbt-press` is bigger than its label.
 
 ### Error handling convention
 
@@ -103,7 +125,7 @@ Problems the person running the build can fix are raised as `AssembleError` with
 
 ### Tests
 
-`tests/` covers only the pure functions (nav building, TOML writing, slugging, link rewriting, the link checker). `fetch`, `render` and `build` touch the network and filesystem and are exercised by the workflow, not by pytest. `hero-map.js` has no automated test: check it in a browser (`zensical serve`) after changing it, the home page markup or the MapLibre version.
+`tests/` covers only the pure functions (nav building, TOML writing, slugging, link rewriting, the link checker). `fetch`, `render` and `build` touch the network and filesystem and are exercised by the workflow, not by pytest. `hero-map.js` and `buttons.js` have no automated test: check them in a browser (`zensical serve`). For `hero-map.js`, after changing it, the home page markup or the MapLibre version; for `buttons.js`, see Controls where form inputs are refused.
 
 ## Finishing a change
 

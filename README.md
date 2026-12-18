@@ -28,6 +28,7 @@ build.
 | `docs/assets/vendor/ibm-plex/` | The brand's typefaces, IBM Plex Sans and Mono, served from the site |
 | `overrides/.icons/rbt/mark.svg` | The RBT mark as the theme draws it in the header |
 | `docs/assets/hero-map.js`, `docs/assets/hero/`, `docs/assets/vendor/maplibre-gl/` | The home page's map: the script that makes it live, the still image of each style, and the map library |
+| `docs/assets/buttons.js` | Makes the light and dark switch, the menu, the tabs in a page and the feature guide's version menu work on networks that refuse form inputs |
 | `.github/workflows/docs.yml` | Builds, checks and publishes the site |
 | `tests/` | Tests for the two scripts |
 
@@ -147,6 +148,36 @@ public tile server.
 - The map library, MapLibre GL JS, is kept in `docs/assets/vendor/maplibre-gl/`
   at the version the tile server's own viewer runs. `VERSION.txt` in that
   folder says which, and how to replace it.
+
+## Networks that refuse form inputs
+
+Some networks open sites through a web isolation service that lets a reader
+press buttons and follow links but not change a form input. This was seen on a
+.mil network in December 2026.
+
+Much of a documentation site's chrome is form inputs. The theme's light and
+dark switch, its menu on a narrow screen, and the tabs in a page are each a
+hidden checkbox or radio button switched by its label, and the feature guide's
+version menu is a drop-down. On such a network none of them responded.
+
+`docs/assets/buttons.js` makes them work there:
+
+- It lays a button over each of those labels and sets the input from the
+  script, so the theme carries on as if the label had been clicked.
+- It puts a button and a short list of buttons in the place of the version
+  drop-down.
+
+A reader with scripting off gets the theme's own controls, unchanged.
+
+Typing is not covered: the search box, and the filter above the feature table.
+If a network blocks typing into a site, that is its security control at work,
+and the site does not work around it. The remedy is for the network's
+administrators to allow the site.
+
+After a change to the script, to the theme's version in `requirements.txt` or
+to the feature guide's version menu, check these controls in a browser three
+ways: normally, with scripting off, and with every `input` and `select` on the
+page disabled.
 
 ## Compute impact
 
