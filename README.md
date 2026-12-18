@@ -28,6 +28,7 @@ build.
 | `docs/assets/vendor/ibm-plex/` | The brand's typefaces, IBM Plex Sans and Mono, served from the site |
 | `overrides/.icons/rbt/mark.svg` | The RBT mark as the theme draws it in the header |
 | `docs/assets/hero-map.js`, `docs/assets/hero/`, `docs/assets/vendor/maplibre-gl/` | The home page's map: the script that makes it live, the still image of each style, and the map library |
+| `docs/assets/tab-line.js` | Keeps the line under the selected tab in a page the width of its label when the typeface arrives after the page is drawn |
 | `docs/assets/buttons.js` | Makes the light and dark switch, the menu, the tabs in a page and the feature guide's version menu work on networks that refuse form inputs |
 | `.github/workflows/docs.yml` | Builds, checks and publishes the site |
 | `tests/` | Tests for the two scripts |
