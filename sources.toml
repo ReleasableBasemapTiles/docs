@@ -73,17 +73,17 @@ title = "Build Tiles"
 index = "abt:Home"
 items = [
   "abt:Overview",
-  "abt:Install & Deploy",
+  "abt:Install",
   "abt:Walkthroughs",
+  "abt:Operate",
   "abt:Pipeline Stages",
-  "abt:Reference > Troubleshooting",
 ]
 
 [[tabs]]
 title = "Reference"
 items = [
   { select = "abt:Schema Reference", as = "Tile schema" },
-  { select = "abt:Reference", as = "Command-line tools", except = ["Troubleshooting"] },
+  { select = "abt:Reference", as = "Command-line tools" },
 ]
 
 [[tabs]]

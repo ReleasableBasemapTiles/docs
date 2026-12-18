@@ -57,7 +57,7 @@ Each source in `sources.toml` has a `kind` that maps to a function in `KINDS` (`
 ### Navigation is generated, in two layers
 
 1. Each source's own `mkdocs.yml` nav decides which pages exist and their order within a section. A page added to an existing section upstream appears here with no change to this repository.
-2. `[[tabs]]` in `sources.toml` arranges those sections under this site's top-level tabs, using selectors like `"abt:Reference > Troubleshooting"` with optional `as` (retitle) and `except` (leave out children, to place them under another tab).
+2. `[[tabs]]` in `sources.toml` arranges those sections under this site's top-level tabs, using selectors like `"abt:Operate > Troubleshooting"` with optional `as` (retitle) and `except` (leave out children, to place them under another tab).
 
 `build_nav` enforces that **every page in every source's nav is placed by some tab**. A new top-level section upstream therefore stops the build and names the unplaced pages; the fix is to add a selector to `sources.toml`. A selector that matches nothing (renamed or removed upstream) also stops the build.
 
