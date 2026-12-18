@@ -1,9 +1,13 @@
-"""Tests for the pure parts of scripts/assemble.py."""
+"""Tests for the pure parts of scripts/assemble.py, and for its download retries."""
 
 from __future__ import annotations
 
+import email.message
+import io
+import re
 import sys
 import tomllib
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -267,3 +271,78 @@ def test_source_line_links_to_the_file_on_github():
 def test_source_line_links_a_folder_as_a_tree():
     line = assemble.source_line("o/r", "feature-guide", "feature-guide/features", folder=True)
     assert 'href="https://github.com/o/r/tree/feature-guide/feature-guide/features"' in line
+
+
+# --- downloading a source ----------------------------------------------------
+# No test here touches the network or waits: urlopen is replaced, and the sleep
+# is passed in.
+
+ARCHIVE = "https://github.com/o/r/archive/main.tar.gz"
+
+
+def refused() -> urllib.error.URLError:
+    """What the archive host's outage on 2026-12-18 looked like to urlopen."""
+    return urllib.error.URLError(ConnectionRefusedError(111, "Connection refused"))
+
+
+def http_error(code: int) -> urllib.error.HTTPError:
+    return urllib.error.HTTPError(ARCHIVE, code, "an answer", email.message.Message(), None)
+
+
+def fake_urlopen(monkeypatch, outcomes) -> list[str]:
+    """Make urlopen give each of `outcomes` in turn: an exception is raised, bytes are the body.
+
+    Returns the list that the URLs asked for are added to.
+    """
+    asked = []
+    remaining = iter(outcomes)
+
+    def urlopen(url, timeout):
+        asked.append(url)
+        outcome = next(remaining)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return io.BytesIO(outcome)
+
+    monkeypatch.setattr(assemble.urllib.request, "urlopen", urlopen)
+    return asked
+
+
+def test_download_tries_again_after_each_wait(monkeypatch, capsys):
+    asked = fake_urlopen(monkeypatch, [refused(), http_error(503), b"the archive"])
+    slept = []
+
+    assert assemble._download(ARCHIVE, waits=(1, 2, 3), sleep=slept.append) == b"the archive"
+
+    assert asked == [ARCHIVE] * 3
+    assert slept == [1, 2]
+    first, second = capsys.readouterr().out.splitlines()
+    assert "try 1 of 4" in first and "in 1s" in first and ARCHIVE in first and "Connection refused" in first
+    assert "try 2 of 4" in second and "in 2s" in second and ARCHIVE in second and "503" in second
+
+
+def test_download_gives_up_after_the_last_wait(monkeypatch):
+    asked = fake_urlopen(monkeypatch, [refused() for _ in range(5)])
+    slept = []
+
+    with pytest.raises(assemble.AssembleError, match=re.escape(ARCHIVE)) as error:
+        assemble._download(ARCHIVE, sleep=slept.append)
+
+    assert "Connection refused" in str(error.value)
+    assert asked == [ARCHIVE] * 5
+    # The tries are spread over about two minutes.
+    assert slept == [5, 15, 30, 60]
+
+
+@pytest.mark.parametrize("code", [401, 403, 404])
+def test_download_does_not_retry_an_answer_that_waiting_will_not_change(monkeypatch, capsys, code):
+    asked = fake_urlopen(monkeypatch, [http_error(code)])
+    slept = []
+
+    with pytest.raises(assemble.AssembleError, match=re.escape(ARCHIVE)) as error:
+        assemble._download(ARCHIVE, sleep=slept.append)
+
+    assert str(code) in str(error.value)
+    assert asked == [ARCHIVE]
+    assert slept == []
+    assert capsys.readouterr().out == ""
