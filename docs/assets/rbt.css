@@ -1,74 +1,274 @@
 /* Releasable Basemap Tiles documentation.
  *
- * The colours are the maps' own. The light scheme takes them from the
- * Topographic style and the dark scheme from the Dark style, as written in
- * RBT-Public's RBT_2_1_0/style/RBT-TOPO and RBT-DARK style.json. */
+ * The colours, type and corners are the RBT brand's, Lifted Tile (draft 0.1,
+ * December 2026): graphite does the work, and amber marks the one thing that
+ * is selected or primary. Amber is only ever a fill on light backgrounds; as
+ * text on light it is Amber Text, #8A5A00, which passes contrast. */
 
 :root {
-  --rbt-water-label: #146494;  /* TOPO water--label--level1 */
-  --rbt-ocean: #9ed2f1;        /* TOPO ocean */
-  --rbt-stream: #00a0df;       /* TOPO waterway--perennial */
-  --rbt-boundary: #955058;     /* TOPO admin--otherSeparation */
-  --rbt-night: #3e4959;        /* DARK background */
-  --rbt-night-ocean: #537591;  /* DARK ocean */
-  --rbt-night-label: #99b5cc;  /* DARK water labels */
-  --rbt-night-boundary: #a8838f; /* DARK admin--otherSeparation */
+  --rbt-graphite: #1e252b;
+  --rbt-amber: #f2a900;        /* fills only on light backgrounds */
+  --rbt-amber-text: #8a5a00;   /* the amber that passes as text on light */
+  --rbt-slate: #4a5d6e;
+  --rbt-paper: #f7f6f2;
+  --rbt-night: #12171b;
+  --rbt-radius: 2px;           /* buttons and callouts; the mark and map frames have none */
+
+  /* The typefaces, from docs/assets/vendor/ibm-plex/ (theme.font is false). */
+  --md-text-font: "IBM Plex Sans";
+  --md-code-font: "IBM Plex Mono";
 }
 
-/* --- Light: a printed sheet ------------------------------------------------ */
+/* --- Light: paper ---------------------------------------------------------- */
 
 [data-md-color-scheme="default"] {
-  --md-primary-fg-color: var(--rbt-water-label);
-  --md-primary-fg-color--light: #3f86b3;
-  --md-primary-fg-color--dark: #0e4a6e;
-  --md-accent-fg-color: var(--rbt-boundary);
-  --md-accent-fg-color--transparent: #9550581a;
-  --md-typeset-a-color: var(--rbt-water-label);
-  --md-default-fg-color: #15222cde;
-  --md-typeset-color: #15222cde;
-  --md-code-bg-color: #eef4f8;
-  --md-code-fg-color: #1f3442;
-  --rbt-wash: #eef6fc;         /* the ocean, thinned to a paper tint */
-  --rbt-rule: #15222c2e;
-  --rbt-neatline: #15222c;
+  --md-primary-fg-color: var(--rbt-graphite);
+  --md-primary-fg-color--light: #333d46;
+  --md-primary-fg-color--dark: var(--rbt-night);
+  --md-accent-fg-color: var(--rbt-amber-text);
+  --md-accent-fg-color--transparent: #8a5a001a;
+  --md-typeset-a-color: var(--rbt-amber-text);
+  --md-default-fg-color: var(--rbt-graphite);
+  --md-default-fg-color--light: var(--rbt-slate);
+  --md-default-fg-color--lighter: #8a949c;
+  --md-default-fg-color--lightest: #1e252b1a;
+  --md-default-bg-color: var(--rbt-paper);
+  --md-default-bg-color--light: #f7f6f2b3;
+  --md-default-bg-color--lighter: #f7f6f24d;
+  --md-default-bg-color--lightest: #f7f6f21f;
+  --md-typeset-color: var(--rbt-graphite);
+  --md-code-bg-color: #ecedee;
+  --md-code-bg-color--light: #ecedeeb3;
+  --md-code-bg-color--lighter: #ecedee4d;
+  --md-code-fg-color: var(--rbt-graphite);
+  --md-code-hl-color: var(--rbt-amber);
+  --md-code-hl-color--light: #f2a90026;
+  --rbt-surface: #fff;
+  --rbt-rule: #d5d9dc;
+  --rbt-neatline: var(--rbt-graphite);
+  --rbt-wash: #ecedee;         /* behind a map image until it loads */
+  --rbt-ok: #2e7d32;
+  --rbt-warn: var(--rbt-amber-text);
+  --rbt-warn-bg: #fbf1dc;
+  --rbt-bad: #b3261e;
+  --rbt-bad-bg: #fbeae9;
 }
 
-/* --- Dark: the Dark style -------------------------------------------------- */
+/* --- Dark: night ----------------------------------------------------------- */
 
 [data-md-color-scheme="slate"] {
-  --md-hue: 215deg;
-  --md-primary-fg-color: var(--rbt-night-label);
-  --md-primary-fg-color--light: #b8cddd;
-  --md-primary-fg-color--dark: #7c9bb5;
-  --md-accent-fg-color: #d3aab6;
-  --md-accent-fg-color--transparent: #d3aab61f;
-  --md-typeset-a-color: var(--rbt-night-label);
-  --md-default-bg-color: #232a34;
-  --md-default-bg-color--light: #232a348a;
-  --md-default-bg-color--lighter: #232a3442;
-  --md-default-bg-color--lightest: #232a3412;
-  --md-code-bg-color: #2e3744;
-  --md-code-bg-color--light: #2e3744e6;
-  --md-code-bg-color--lighter: #2e37448a;
-  --md-code-fg-color: #d5dde6;
-  --md-footer-bg-color: #1d232c;
-  --md-footer-bg-color--dark: #191e26;
-  --rbt-wash: var(--rbt-night);
-  --rbt-rule: #e2e8ee2e;
-  --rbt-neatline: #c9d3dd;
+  --md-hue: 206deg;            /* night's own, for the theme's derived colours */
+  --md-primary-fg-color: var(--rbt-graphite);
+  --md-primary-fg-color--light: #333d46;
+  --md-primary-fg-color--dark: var(--rbt-night);
+  --md-accent-fg-color: var(--rbt-amber);
+  --md-accent-fg-color--transparent: #f2a9001f;
+  --md-accent-bg-color: var(--rbt-graphite);
+  --md-typeset-a-color: var(--rbt-amber);
+  --md-default-fg-color: #e8eaec;
+  --md-default-fg-color--light: #a9b3bc;
+  --md-default-fg-color--lighter: #66717a;
+  --md-default-fg-color--lightest: #e8eaec1f;
+  --md-default-bg-color: var(--rbt-night);
+  --md-default-bg-color--light: #12171bb3;
+  --md-default-bg-color--lighter: #12171b4d;
+  --md-default-bg-color--lightest: #12171b1f;
+  --md-typeset-color: #e8eaec;
+  --md-code-bg-color: #242c33;
+  --md-code-bg-color--light: #242c33e6;
+  --md-code-bg-color--lighter: #242c338a;
+  --md-code-fg-color: #e8eaec;
+  --md-code-hl-color: var(--rbt-amber);
+  --md-code-hl-color--light: #f2a9001f;
+  --md-footer-bg-color: var(--rbt-night);
+  --md-footer-bg-color--dark: var(--rbt-night);
+  --rbt-surface: #1a2126;
+  --rbt-rule: #2e3740;
+  --rbt-neatline: #e8eaec;
+  --rbt-wash: #1a2126;
+  --rbt-ok: #66bb6a;
+  --rbt-warn: var(--rbt-amber);
+  --rbt-warn-bg: #2a2210;
+  --rbt-bad: #f28b82;
+  --rbt-bad-bg: #2a1715;
+}
+
+/* --- Header: graphite in both schemes -------------------------------------- */
+
+/* As the brand draws the docs: a graphite bar with the mark's tiles in light
+   grey and the open tab in amber. The night palette is set on the header
+   itself, so what the theme draws inside it (search, scheme toggle, the
+   feature guide's version menu) reads as on a dark background. */
+.md-header {
+  --md-default-fg-color: #e8eaec;
+  --md-default-fg-color--light: #a9b3bc;
+  --md-default-fg-color--lighter: #66717a;
+  --md-default-fg-color--lightest: #e8eaec1f;
+  --md-default-bg-color: var(--rbt-graphite);
+  --md-default-bg-color--light: var(--rbt-graphite);
+  --md-accent-fg-color: var(--rbt-amber);
+  --md-typeset-a-color: var(--rbt-amber);
+  color: #e8eaec;
+  background-color: var(--rbt-graphite);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.md-header--shadow,
+.md-header--lifted .md-tabs {
+  box-shadow: none;
+}
+
+.md-header__title {
+  letter-spacing: normal;
+}
+
+.md-header__topic:first-child {
+  font-weight: 600;
+}
+
+.md-tabs {
+  color: #a9b3bc;
+  box-shadow: none;
+}
+
+.md-tabs__link {
+  opacity: 1;
+}
+
+.md-tabs__link:hover,
+.md-tabs__link:focus {
+  color: #e8eaec;
+}
+
+.md-tabs__item--active {
+  border-bottom: 2px solid var(--rbt-amber);
+}
+
+.md-tabs__item--active .md-tabs__link,
+.md-tabs__item--active .md-tabs__link:hover {
+  color: var(--rbt-amber);
+}
+
+@media screen and (min-width: 45em) {
+  .md-header .md-search__button {
+    color: #a9b3bc;
+    background-color: #2a333b;
+    border-radius: var(--rbt-radius);
+  }
+
+  .md-header .md-search__button:hover,
+  .md-header .md-search__button:focus {
+    color: #e8eaec;
+    background-color: #333d46;
+  }
 }
 
 /* --- Reading --------------------------------------------------------------- */
 
+/* The theme's spacing is tightened for Inter; Plex is set as drawn. */
+.md-typeset {
+  letter-spacing: normal;
+}
+
+/* Headings are Plex Sans SemiBold, the heaviest weight the brand uses (and
+   the heaviest served: anything bolder is drawn with the 600 face). */
 .md-typeset h1,
 .md-typeset h2,
 .md-typeset h3 {
-  font-weight: 700;
-  letter-spacing: -0.012em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .md-typeset h1 {
   color: var(--md-default-fg-color);
+  letter-spacing: -0.02em;
+}
+
+/* Buttons: 2px corners. The primary one is amber with graphite text in both
+   schemes (7.7:1); the others are an outline in the text colour. */
+.md-typeset .md-button {
+  border-radius: var(--rbt-radius);
+  font-weight: 600;
+}
+
+.md-typeset .md-button--primary {
+  border: 1px solid var(--rbt-amber);
+  background-color: var(--rbt-amber);
+  color: var(--rbt-graphite);
+}
+
+.md-typeset .md-button--primary:hover,
+.md-typeset .md-button--primary:focus {
+  border-color: #dc9a00;
+  background-color: #dc9a00;
+  color: var(--rbt-graphite);
+  opacity: 1;
+}
+
+/* Other buttons are an outline, so they do not read as switched off. */
+.md-typeset .md-button:not(.md-button--primary) {
+  border: 1px solid var(--rbt-neatline);
+  background: transparent;
+  color: var(--md-default-fg-color);
+}
+
+.md-typeset .md-button:not(.md-button--primary):hover,
+.md-typeset .md-button:not(.md-button--primary):focus-visible {
+  border-color: var(--md-accent-fg-color);
+  background: var(--md-accent-fg-color--transparent);
+  color: var(--md-default-fg-color);
+  opacity: 1;
+}
+
+.md-nav__link {
+  border-radius: var(--rbt-radius);
+}
+
+.md-typeset pre > code,
+.md-typeset .md-typeset__table,
+.md-typeset .tabbed-set {
+  border-radius: var(--rbt-radius);
+}
+
+/* Callouts: a white (or night surface) card with a 4px rule down its left
+   side. Slate for notes and the like, amber for warnings, and the brand's
+   state colours for success and failure. The [class] matches the theme's
+   rules for each kind, which this sheet follows. */
+.md-typeset .admonition[class],
+.md-typeset details[class] {
+  --rbt-callout: var(--md-default-fg-color--light);
+  --rbt-callout-ink: var(--md-default-fg-color--light);
+  border-left: 4px solid var(--rbt-callout);
+  border-radius: var(--rbt-radius);
+  background-color: var(--rbt-surface);
+}
+
+.md-typeset :is(.admonition, details):is(.warning, .caution, .attention) {
+  --rbt-callout: var(--rbt-amber);
+  --rbt-callout-ink: var(--rbt-warn);
+}
+
+.md-typeset :is(.admonition, details):is(.success, .check, .done) {
+  --rbt-callout: var(--rbt-ok);
+  --rbt-callout-ink: var(--rbt-ok);
+}
+
+.md-typeset :is(.admonition, details):is(.failure, .fail, .missing, .danger, .error, .bug) {
+  --rbt-callout: var(--rbt-bad);
+  --rbt-callout-ink: var(--rbt-bad);
+}
+
+.md-typeset :is(.admonition, details) > :is(.admonition-title, summary) {
+  font-weight: 600;
+}
+
+.md-typeset :is(.admonition, details) > :is(.admonition-title, summary)::before {
+  background-color: var(--rbt-callout-ink);
+}
+
+.md-typeset :is(.admonition, details) > summary::after {
+  color: var(--rbt-callout-ink);
 }
 
 /* Wide tables and diagrams scroll inside the page instead of widening it. */
@@ -105,11 +305,21 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   display: none;
 }
 
-/* guide.css draws the menu for a coloured header with white text. */
+/* guide.js puts the menu in the graphite header. */
 .rbt-version-menu select {
-  border-color: var(--rbt-rule);
-  background-color: var(--md-default-bg-color);
+  border-color: var(--md-default-fg-color--lighter);
+  border-radius: var(--rbt-radius);
+  background-color: #2a333b;
   color: var(--md-default-fg-color);
+}
+
+/* The guide's "revised" and "removed" marks, in the brand's state tints. */
+.rbt-badge.rbt-revised {
+  background: var(--rbt-warn-bg);
+}
+
+.rbt-badge.rbt-removed {
+  background: var(--rbt-bad-bg);
 }
 
 .rbt-version-menu select:focus-visible {
@@ -152,9 +362,9 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 .md-typeset .rbt-hero h1 {
   margin: 0 0 1rem;
   font-size: clamp(1.9rem, 4.2vw, 2.9rem);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.02;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
@@ -167,20 +377,6 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 
 .md-typeset .rbt-hero .md-button {
   margin: 0 0.4rem 0.5rem 0;
-}
-
-/* The second button is an outline, so it does not read as switched off. */
-.md-typeset .rbt-hero .md-button:not(.md-button--primary) {
-  border: 1px solid var(--rbt-neatline);
-  background: transparent;
-  color: var(--md-default-fg-color);
-}
-
-.md-typeset .rbt-hero .md-button:not(.md-button--primary):hover,
-.md-typeset .rbt-hero .md-button:not(.md-button--primary):focus-visible {
-  border-color: var(--md-accent-fg-color);
-  background: var(--md-accent-fg-color--transparent);
-  color: var(--md-default-fg-color);
 }
 
 /* The map sheet: the same place in each style, inside a neatline with the
@@ -201,9 +397,11 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   scroll-margin-top: 5.4rem;
 }
 
+/* Coordinates, the scale and the build stamp are set in Plex Mono. */
 .rbt-sheet__corners {
   display: flex;
   justify-content: space-between;
+  font-family: var(--md-code-font-family);
   font-size: 0.55rem;
   line-height: 1.6;
   font-variant-numeric: tabular-nums;
@@ -306,10 +504,11 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   left: 0.5rem;
   padding: 0.35rem 0.75rem;
   border: 1px solid var(--rbt-neatline);
+  border-radius: var(--rbt-radius);
   background: var(--rbt-neatline);
   color: var(--md-default-bg-color);
   font-size: 0.65rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
 }
@@ -446,6 +645,7 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 .rbt-sheet__ticks {
   display: flex;
   justify-content: space-between;
+  font-family: var(--md-code-font-family);
 }
 
 .md-typeset .rbt-sheet figcaption {
@@ -502,9 +702,9 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   display: none;
 }
 
-/* The groups of things a reader comes here for, each in a card with the
-   outline and corner of the hero's second button. Two to a row, and the two
-   in a row are as tall as each other. */
+/* The groups of things a reader comes here for, each in a card: the brand's
+   surface, a hairline and 2px corners. Two to a row, and the two in a row are
+   as tall as each other. */
 .rbt-paths {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -516,8 +716,9 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 
 .rbt-path {
   padding: 1.1rem 1.3rem 1.2rem;
-  border: 1px solid var(--rbt-neatline);
-  border-radius: 1.2rem;
+  border: 1px solid var(--rbt-rule);
+  border-radius: var(--rbt-radius);
+  background: var(--rbt-surface);
 }
 
 /* An address to copy is shown whole, on as many lines as it needs, instead
@@ -569,6 +770,7 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   margin: 2.4rem 0 0;
   padding-top: 0.6rem;
   border-top: 1px solid var(--rbt-rule);
+  font-family: var(--md-code-font-family);
   font-size: 0.6rem;
   color: var(--md-default-fg-color--light);
 }

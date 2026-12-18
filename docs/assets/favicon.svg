@@ -1,10 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Releasable Basemap Tiles">
-  <!-- A map tile, split the way tiles split at each zoom level. -->
-  <rect width="32" height="32" rx="6" fill="#146494"/>
-  <g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="square">
-    <rect x="6" y="6" width="20" height="20"/>
-    <path d="M16 6v20M6 16h20"/>
-    <path d="M21 6v10M16 11h10" stroke-width="1.3"/>
-    <path d="M23.5 6v5M21 8.5h5" stroke-width="1"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <!-- The RBT mark cut down to two by two, so it holds at 16px. The tiles turn
+       light grey when the browser is dark, where its tab bar is dark too. -->
+  <style>.t{fill:#1E252B}@media (prefers-color-scheme:dark){.t{fill:#E8EAEC}}</style>
+  <rect class="t" x="1" y="1" width="6" height="6"/>
+  <rect class="t" x="1" y="9" width="6" height="6"/>
+  <rect class="t" x="9" y="9" width="6" height="6"/>
+  <rect x="10" y="0" width="6" height="6" fill="#F2A900"/>
 </svg>

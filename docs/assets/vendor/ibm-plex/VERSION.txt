@@ -1,0 +1,25 @@
+IBM Plex Sans 5.3.1 and IBM Plex Mono 5.3.2, as packaged by Fontsource
+
+The typefaces of the RBT brand (Lifted Tile). Served from this site, not from
+Google Fonts, so no page sends readers' requests elsewhere and a copy of the
+site on a closed network still renders on brand. From the npm packages:
+
+https://registry.npmjs.org/@fontsource/ibm-plex-sans/-/ibm-plex-sans-5.3.1.tgz
+sha512-hoPG0UApEs3Ih291ylTaf0nRsX8XJOC6xixDJrjyycEUtsNaEG7u4d2YSljBtxfeMtyBJYITGZXq2ssa1J4nQA==
+
+https://registry.npmjs.org/@fontsource/ibm-plex-mono/-/ibm-plex-mono-5.3.2.tgz
+sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w==
+
+Kept: the woff2 files only, unchanged, in files/.
+  Sans  400, 400 italic, 500, 600, 600 italic
+        latin, latin-ext, cyrillic, greek
+  Mono  400, 500
+        latin, latin-ext, cyrillic (Plex Mono has no Greek)
+ibm-plex.css is the packages' own @font-face rules for those files (from
+400.css, 400-italic.css and so on), with the other formats and subsets left
+out. Bold text uses the 600 face: the brand sets nothing heavier.
+
+LICENSE-IBM-Plex-Sans.txt and LICENSE-IBM-Plex-Mono.txt are the packages'
+LICENSE files (SIL Open Font License 1.1). To change version, replace the
+files, ibm-plex.css and both licences from the same releases, update this
+file, and check a page in a browser.

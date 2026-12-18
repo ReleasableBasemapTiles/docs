@@ -28,11 +28,14 @@ RBT styles and icons by the <a href="https://www.agc.army.mil/">US Army Geospati
 """
 
 # guide.css, versions.js and guide.js are the feature guide's own, copied from
-# RBT-Public by scripts/assemble.py. rbt.css comes last so it can adjust them.
+# RBT-Public by scripts/assemble.py. ibm-plex.css is the brand's typefaces,
+# served from this site (see theme.font below). rbt.css comes last so it can
+# adjust the others.
 # hero-map.js is the home page's live map. It is small, and loads the map
 # library (docs/assets/vendor/maplibre-gl/) only when a reader asks for the map.
 extra_css = [
   "feature-guide/assets/guide.css",
+  "assets/vendor/ibm-plex/ibm-plex.css",
   "assets/rbt.css",
 ]
 extra_javascript = [
@@ -163,70 +166,94 @@ nav = [
   { "Build Tiles" = [
     "abt/index.md",
     { "Overview" = [
+      "abt/overview/index.md",
       { "Pipeline" = "abt/overview/pipeline.md" },
       { "Architecture" = "abt/overview/architecture.md" },
       { "Repository Tour" = "abt/overview/repo-tour.md" },
-      { "Working Directory" = "abt/overview/working-directory.md" },
       { "Glossary" = "abt/overview/glossary.md" },
       { "Data Sources & Licensing" = "abt/overview/data-sources.md" },
     ] },
-    { "Install & Deploy" = [
+    { "Install" = [
+      "abt/install/index.md",
       { "Prerequisites" = "abt/install/prerequisites.md" },
       { "Ubuntu Setup" = "abt/install/ubuntu.md" },
       { "Configuration" = "abt/install/configuration.md" },
-      { "Performance & Sizing" = "abt/install/performance.md" },
     ] },
     { "Walkthroughs" = [
+      "abt/walkthroughs/index.md",
       { "Norway (small extract)" = "abt/walkthroughs/norway.md" },
-      { "Planet (full build)" = "abt/walkthroughs/planet.md" },
       { "init.sh Orchestrator" = "abt/walkthroughs/init-sh.md" },
+      { "Planet (stage by stage)" = "abt/walkthroughs/planet.md" },
+    ] },
+    { "Operate" = [
+      "abt/operate/index.md",
+      { "Working Directory" = "abt/overview/working-directory.md" },
+      { "Troubleshooting" = "abt/reference/troubleshooting.md" },
+      { "Performance & Sizing" = "abt/install/performance.md" },
     ] },
     { "Pipeline Stages" = [
+      "abt/pipeline/index.md",
       { "Download" = "abt/pipeline/download.md" },
       { "Import" = "abt/pipeline/import.md" },
       { "Carto" = "abt/pipeline/carto.md" },
       { "Export" = "abt/pipeline/export.md" },
       { "Bundler" = "abt/pipeline/bundler.md" },
       { "Vundler" = "abt/pipeline/vundler.md" },
-      { "Overture Buildings" = "abt/pipeline/overture.md" },
+      { "PMTiles" = "abt/pipeline/pmtiles.md" },
+      { "Publish" = "abt/pipeline/publish.md" },
+      { "Overture (buildings and land cover)" = "abt/pipeline/overture.md" },
     ] },
-    { "Troubleshooting" = "abt/reference/troubleshooting.md" },
   ] },
   { "Reference" = [
     { "Tile schema" = [
-      { "Overview" = "abt/schema/index.md" },
+      "abt/schema/index.md",
+      { "Adding a Layer" = "abt/schema/adding-a-layer.md" },
+      { "Layer Registry" = "abt/schema/layers.md" },
       { "Database Schema" = "abt/schema/database.md" },
       { "OSM Mappings" = "abt/schema/osm-mappings.md" },
       { "Auxiliary Data" = "abt/schema/aux-data.md" },
       { "Carto SQL" = "abt/schema/carto-sql.md" },
-      { "Layer Registry" = "abt/schema/layers.md" },
       { "Tile Metadata" = "abt/schema/tile-metadata.md" },
-      { "Adding a Layer" = "abt/schema/adding-a-layer.md" },
     ] },
     { "Command-line tools" = [
-      { "abt-tools CLI" = "abt/reference/cli.md" },
+      "abt/reference/index.md",
+      { "abt-tools CLI Reference" = "abt/reference/cli.md" },
       { "vundler-rs" = "abt/reference/vundler-rs.md" },
+      { "tilejoin-rs" = "abt/reference/tilejoin-rs.md" },
     ] },
   ] },
   { "Project" = [
     { "Tile pipeline" = [
+      "abt/project/index.md",
       { "Contributing" = "abt/project/contributing.md" },
       { "Testing" = "abt/project/testing.md" },
-      { "Code Review Findings" = "abt/project/code-review-findings.md" },
-      { "Code Review, September 2026" = "abt/project/code-review-2026-09.md" },
-      { "Code Review, November 2026" = "abt/project/code-review-2026-11.md" },
-      { "Security" = "abt/project/security.md" },
       { "Upstream Mirrors" = "abt/project/mirrors.md" },
+      { "Security" = "abt/project/security.md" },
+      { "Known Issues" = "abt/project/known-issues.md" },
+      { "Rust Assessment" = "abt/project/rust-assessment.md" },
+      { "Code reviews" = [
+        { "December 2026" = "abt/project/code-review-2026-12.md" },
+        { "November 2026" = "abt/project/code-review-2026-11.md" },
+        { "September 2026" = "abt/project/code-review-2026-09.md" },
+        { "First review (findings R1-R10)" = "abt/project/code-review-findings.md" },
+      ] },
     ] },
     { "RBT Local release notes" = "rbt-local/release-notes.md" },
   ] },
 ]
 # <<< nav
 
+# The RBT mark is drawn inline from overrides/.icons/rbt/mark.svg, not as an
+# image, so its tiles take the colour of the text around them: light on the
+# graphite header, graphite or light in the menu drawer on a phone.
 [project.theme]
 language = "en"
-logo = "assets/logo.svg"
+custom_dir = "overrides"
+icon.logo = "rbt/mark"
 favicon = "assets/favicon.svg"
+# IBM Plex Sans and Mono come from docs/assets/vendor/ibm-plex/, set as the
+# theme's fonts in rbt.css. false keeps the theme from asking Google for fonts.
+font = false
 features = [
   "content.code.copy",
   "content.code.select",
@@ -248,12 +275,8 @@ features = [
   "toc.follow",
 ]
 
-# Public Sans is the typeface of the U.S. Web Design System.
-[project.theme.font]
-text = "Public Sans"
-code = "JetBrains Mono"
-
-# Both schemes take their colours from the maps: see docs/assets/rbt.css.
+# Both schemes take their colours from the RBT brand (Lifted Tile): see
+# docs/assets/rbt.css.
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
