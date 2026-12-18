@@ -46,7 +46,7 @@ There is no linter configured. `# noqa` comments in the scripts follow Ruff's ru
 
 `sources.toml` → `assemble.py fetch` → `assemble.py render` → `assemble.py build` → `zensical build` → `check_links.py`
 
-- **fetch** downloads each source as GitHub's tarball of `repo@ref` into `.sources/<repo-name>/` and writes `.source.json` (repo, ref, commit sha) into it. No git or credentials are involved; the sources are public. Paths in `KEEP` (the feature guide's rendered maps, build manifest and `node_modules`) are carried over from the previous checkout so a re-fetch does not throw away 15 minutes of rendering.
+- **fetch** downloads each source as GitHub's tarball of `repo@ref` into `.sources/<repo-name>/` and writes `.source.json` (repo, ref, commit sha) into it. No git or credentials are involved; the sources are public. A download that fails is tried again over about two minutes (`RETRY_WAITS`, with a line printed for each try), except on 401, 403 and 404. Paths in `KEEP` (the feature guide's rendered maps, build manifest and `node_modules`) are carried over from the previous checkout so a re-fetch does not throw away 15 minutes of rendering.
 - **render** runs the feature guide's own tooling inside its checkout (`npm run render`, then `tools/pages.py`), which produces its Markdown pages and `mkdocs.yml`. `build` fails with a pointer to `render` if this has not been done.
 - **build** does everything else, per source: copies its pages to `docs/<mount>/`, post-processes each Markdown file, builds the navigation, and writes `.build/build-info.md`.
 
@@ -125,7 +125,7 @@ Problems the person running the build can fix are raised as `AssembleError` with
 
 ### Tests
 
-`tests/` covers only the pure functions (nav building, TOML writing, slugging, link rewriting, the link checker). `fetch`, `render` and `build` touch the network and filesystem and are exercised by the workflow, not by pytest. `hero-map.js` and `buttons.js` have no automated test: check them in a browser (`zensical serve`). For `hero-map.js`, after changing it, the home page markup or the MapLibre version; for `buttons.js`, see Controls where form inputs are refused.
+`tests/` covers only the pure functions (nav building, TOML writing, slugging, link rewriting, the link checker) and `_download`'s retries, which are tested with `urlopen` replaced and the sleep passed in: no test touches the network or waits. `fetch`, `render` and `build` touch the network and filesystem and are exercised by the workflow, not by pytest. `hero-map.js` and `buttons.js` have no automated test: check them in a browser (`zensical serve`). For `hero-map.js`, after changing it, the home page markup or the MapLibre version; for `buttons.js`, see Controls where form inputs are refused.
 
 ## Finishing a change
 

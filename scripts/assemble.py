@@ -29,6 +29,7 @@ import tarfile
 import time
 import tomllib
 import urllib.request
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import yaml
@@ -318,16 +319,35 @@ def checkout_dir(source: dict) -> Path:
     return SOURCES_DIR / source["repo"].split("/")[1]
 
 
-def _download(url: str, attempts: int = 4) -> bytes:
-    """The body at a URL. A dropped connection is tried again."""
-    for attempt in range(1, attempts + 1):
+# Seconds waited before each further try of a download: five tries over about
+# two minutes, which a short outage of GitHub's archive host fits inside.
+RETRY_WAITS = (5, 15, 30, 60)
+
+
+def _download(
+    url: str,
+    waits: Sequence[float] = RETRY_WAITS,
+    sleep: Callable[[float], None] = time.sleep,
+) -> bytes:
+    """The body at a URL. A failed try is made again after each of `waits` seconds.
+
+    401, 403 and 404 are not tried again: waiting does not change them.
+    """
+    tries = len(waits) + 1
+    for attempt in range(1, tries + 1):
         try:
             with urllib.request.urlopen(url, timeout=120) as response:  # noqa: S310 (https, fixed host)
                 return response.read()
         except (OSError, http.client.HTTPException) as error:
-            if attempt == attempts or getattr(error, "code", 500) in (401, 403, 404):
+            if attempt == tries or getattr(error, "code", None) in (401, 403, 404):
                 raise AssembleError(f"could not download {url}: {error!r}") from error
-            time.sleep(2 * attempt)
+            wait = waits[attempt - 1]
+            # Flushed, so that a log shows the wait while it is happening.
+            print(
+                f"download failed (try {attempt} of {tries}), trying again in {wait:g}s: {url}: {error!r}",
+                flush=True,
+            )
+            sleep(wait)
     raise AssertionError("unreachable")
 
 
