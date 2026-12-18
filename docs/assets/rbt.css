@@ -297,6 +297,39 @@
   overflow-wrap: anywhere;
 }
 
+/* --- Buttons over the theme's switches ------------------------------------- */
+
+/* The theme's switches are hidden checkboxes and radio buttons, each switched
+   by its label. buttons.js lays a button over every such label, because a
+   button works where form inputs are refused. The button fills its label and
+   draws nothing. :where() has no specificity, so a label the theme already
+   positions (the menu's overlay, its sticky titles) keeps its position. */
+:where(.rbt-switch) {
+  position: relative;
+  isolation: isolate;
+}
+
+.rbt-switch .rbt-press {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The menu's title is such a label, and holds the logo's link to the home
+   page: the link stays on top of the button. */
+.md-nav__title > .md-nav__button {
+  position: relative;
+  z-index: 2;
+}
+
 /* --- Feature guide --------------------------------------------------------- */
 
 /* The feature guide's "RBT version" menu belongs to its pages only: guide.js
@@ -311,6 +344,84 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   border-radius: var(--rbt-radius);
   background-color: #2a333b;
   color: var(--md-default-fg-color);
+}
+
+/* buttons.js hides that <select>, a form input, and puts these in its place:
+   a button that says the version and opens a list of buttons under it. The
+   button is drawn as the <select> was. */
+.rbt-version-buttons {
+  position: relative;
+}
+
+.rbt-version-open,
+.rbt-version-list button {
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--md-default-fg-color);
+  cursor: pointer;
+}
+
+.rbt-version-open {
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: var(--rbt-radius);
+  background: #2a333b;
+  white-space: nowrap;
+}
+
+.rbt-version-open::after {
+  display: inline-block;
+  margin-left: 0.35rem;
+  border: 0.2rem solid transparent;
+  border-top-color: currentcolor;
+  border-bottom-width: 0;
+  vertical-align: middle;
+  content: "";
+}
+
+.rbt-version-list {
+  position: absolute;
+  top: calc(100% + 0.2rem);
+  left: 0;
+  z-index: 3;
+  display: grid;
+  min-width: 100%;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: var(--rbt-radius);
+  background: #2a333b;
+}
+
+.rbt-version-list[hidden] {
+  display: none;
+}
+
+.rbt-version-list button {
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.rbt-version-list button:hover {
+  background: var(--md-default-fg-color--lightest);
+}
+
+/* The version shown is the selected thing: an amber fill, graphite on it. */
+.rbt-version-list button[aria-pressed="true"] {
+  background: var(--rbt-amber);
+  color: var(--rbt-graphite);
+}
+
+.rbt-version-open:focus-visible {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
+.rbt-version-list button:focus-visible {
+  outline: 2px solid var(--md-default-fg-color);
+  outline-offset: -2px;
 }
 
 /* The guide's "revised" and "removed" marks, in the brand's state tints. */
@@ -342,6 +453,10 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   .rbt-version-menu select {
     max-width: 5.6rem;
     padding: 0.2rem;
+  }
+
+  .rbt-version-open {
+    padding: 0.2rem 0.3rem;
   }
 }
 

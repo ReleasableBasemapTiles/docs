@@ -35,6 +35,9 @@ RBT styles and icons by the <a href="https://www.agc.army.mil/">US Army Geospati
 # adjust the others.
 # hero-map.js is the home page's live map. It is small, and loads the map
 # library (docs/assets/vendor/maplibre-gl/) only when a reader asks for the map.
+# buttons.js makes the theme's switches and the feature guide's version menu
+# work where form inputs are refused. It comes last: after guide.js, which
+# builds that menu, and after hero-map.js, which removes the map's own inputs.
 extra_css = [
   "feature-guide/assets/guide.css",
   "assets/vendor/ibm-plex/ibm-plex.css",
@@ -44,6 +47,7 @@ extra_javascript = [
   "feature-guide/assets/versions.js",
   "feature-guide/assets/guide.js",
   "assets/hero-map.js",
+  "assets/buttons.js",
 ]
 
 # >>> nav: written by scripts/assemble.py from sources.toml. Do not edit by hand.
