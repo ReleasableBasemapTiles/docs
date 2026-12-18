@@ -24,7 +24,9 @@ build.
 | `scripts/assemble.py` | Fetches the sources, copies their pages into `docs/`, and writes the navigation into `zensical.toml` |
 | `scripts/check_links.py` | Checks every internal link, image and `#anchor` in the built site |
 | `zensical.toml` | Site settings for [Zensical](https://zensical.org). The `nav` block between the marker lines is generated |
-| `docs/index.md`, `docs/assets/` | The home page, colours, logo and favicon |
+| `docs/index.md`, `docs/assets/` | The home page, the brand's colours (`rbt.css`), the logo and the favicon |
+| `docs/assets/vendor/ibm-plex/` | The brand's typefaces, IBM Plex Sans and Mono, served from the site |
+| `overrides/.icons/rbt/mark.svg` | The RBT mark as the theme draws it in the header |
 | `docs/assets/hero-map.js`, `docs/assets/hero/`, `docs/assets/vendor/maplibre-gl/` | The home page's map: the script that makes it live, the still image of each style, and the map library |
 | `.github/workflows/docs.yml` | Builds, checks and publishes the site |
 | `tests/` | Tests for the two scripts |

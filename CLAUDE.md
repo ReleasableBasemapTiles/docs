@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The build for the unified Releasable Basemap Tiles documentation site (<https://releasablebasemaptiles.github.io/docs/>), made with [Zensical](https://zensical.org). Almost none of the site's pages live here. They are pulled at build time from three other repositories in the `ReleasableBasemapTiles` organization (RBT-Public, rbt-local, abt), listed in `sources.toml`.
 
-What is authored here: `docs/index.md` (home page), `docs/assets/` (CSS, logo, the home page map's script, still images and vendored map library), `sources.toml`, `zensical.toml`, the two scripts and their tests, and the workflow.
+What is authored here: `docs/index.md` (home page), `docs/assets/` (CSS, logo, favicon, the home page map's script, still images, and the vendored map library and fonts), `overrides/` (the RBT mark as a theme icon), `sources.toml`, `zensical.toml`, the two scripts and their tests, and the workflow.
 
 **Do not edit anything under `docs/abt/`, `docs/rbt-local/`, `docs/feature-guide/`, `.sources/` or `.build/`.** They are generated, ignored by git, and overwritten by the next build. To change a page's content, edit the file in its own repository (each built page ends with a "Source" link to it). To change how a page is transformed on the way in, edit `scripts/assemble.py`.
 
@@ -77,6 +77,11 @@ All of these go through `_outside_code`, which skips fenced code blocks. Keep ne
 - `docs/index.md` includes `.build/build-info.md` via a snippet, so the home page fails under `check_paths` until `assemble.py build` has run.
 - `extra_css` / `extra_javascript` load `guide.css`, `versions.js` and `guide.js` from the copied feature guide. `docs/assets/rbt.css` is loaded last to adjust them.
 - Zensical is pinned in `requirements.txt` because `rbt.css` and the feature guide's `guide.js` depend on the theme's markup. Treat a version bump as a change that needs a visual check.
+- The look is the RBT brand, Lifted Tile. Its tokens (graphite, amber, Amber Text, slate, paper, night, the state colours, the 2px radius) are at the top of `rbt.css`. The rules that are easy to break:
+  - Release Amber `#F2A900` is a fill on light backgrounds, never text. On light, amber text is Amber Text `#8A5A00`. That is why the light scheme's accent and link colours are `#8A5A00` and the dark scheme's are `#F2A900`.
+  - The header is graphite in both schemes on purpose. `rbt.css` sets the night palette on `.md-header` itself, so what the theme and `guide.js` put inside it (search, scheme toggle, version menu) draws as on dark.
+  - The logo is not an image. `theme.icon.logo = "rbt/mark"` with `custom_dir = "overrides"` inlines `overrides/.icons/rbt/mark.svg`. Its seven tiles have no fill and take `currentcolor` (light on the header, graphite or light in the phone drawer); only the lifted tile is fixed amber. `docs/assets/logo.svg` is the standalone master and is not used by the theme. The favicon is the sheet's 16px "A" variant and turns its tiles light under `prefers-color-scheme: dark`.
+  - `theme.font = false`, so the theme loads no web fonts. IBM Plex Sans and Mono come only from `docs/assets/vendor/ibm-plex/ibm-plex.css` (in `extra_css` before `rbt.css`), and `rbt.css` names them in `--md-text-font` / `--md-code-font`. Only Sans 400, 400 italic, 500, 600 and 600 italic and Mono 400 and 500 are served: bold draws with the 600 face, which is the brand's heaviest. `VERSION.txt` there records the packages and checksums. Replace the files, the CSS and both licences together.
 - `check_links.py` reads the built HTML in `site/`, not Markdown, and resolves absolute links against the path in `site_url` (`/docs/`). It covers links Zensical's own `--strict` check does not: raw HTML links and anchors in pages copied from the sources.
 
 ### Home page map

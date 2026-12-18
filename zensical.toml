@@ -28,11 +28,14 @@ RBT styles and icons by the <a href="https://www.agc.army.mil/">US Army Geospati
 """
 
 # guide.css, versions.js and guide.js are the feature guide's own, copied from
-# RBT-Public by scripts/assemble.py. rbt.css comes last so it can adjust them.
+# RBT-Public by scripts/assemble.py. ibm-plex.css is the brand's typefaces,
+# served from this site (see theme.font below). rbt.css comes last so it can
+# adjust the others.
 # hero-map.js is the home page's live map. It is small, and loads the map
 # library (docs/assets/vendor/maplibre-gl/) only when a reader asks for the map.
 extra_css = [
   "feature-guide/assets/guide.css",
+  "assets/vendor/ibm-plex/ibm-plex.css",
   "assets/rbt.css",
 ]
 extra_javascript = [
@@ -240,10 +243,17 @@ nav = [
 ]
 # <<< nav
 
+# The RBT mark is drawn inline from overrides/.icons/rbt/mark.svg, not as an
+# image, so its tiles take the colour of the text around them: light on the
+# graphite header, graphite or light in the menu drawer on a phone.
 [project.theme]
 language = "en"
-logo = "assets/logo.svg"
+custom_dir = "overrides"
+icon.logo = "rbt/mark"
 favicon = "assets/favicon.svg"
+# IBM Plex Sans and Mono come from docs/assets/vendor/ibm-plex/, set as the
+# theme's fonts in rbt.css. false keeps the theme from asking Google for fonts.
+font = false
 features = [
   "content.code.copy",
   "content.code.select",
@@ -265,12 +275,8 @@ features = [
   "toc.follow",
 ]
 
-# Public Sans is the typeface of the U.S. Web Design System.
-[project.theme.font]
-text = "Public Sans"
-code = "JetBrains Mono"
-
-# Both schemes take their colours from the maps: see docs/assets/rbt.css.
+# Both schemes take their colours from the RBT brand (Lifted Tile): see
+# docs/assets/rbt.css.
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
