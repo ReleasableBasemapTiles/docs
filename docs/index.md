@@ -53,19 +53,24 @@ RBT is a vector basemap of the world for military and coalition partners, built 
 <label for="rbt-style-light">Light</label>
 </div>
 </div>
-<div class="rbt-sheet__scale" role="img" aria-label="Scale bar: 5 kilometres">
-<span class="rbt-sheet__bar"></span>
-<span class="rbt-sheet__ticks" aria-hidden="true"><span>0</span><span data-rbt-scale>5 km</span></span>
+<div class="rbt-sheet__scale">
+<span class="rbt-sheet__zoom" data-rbt-zoom>Zoom 11 · 1:112,000</span>
+<div class="rbt-sheet__bars" role="img" aria-label="Scale bars: 5 kilometres and 2 miles">
+<span class="rbt-sheet__ticks rbt-sheet__ticks--km" aria-hidden="true"><span>0</span><span data-rbt-km>5 km</span></span>
+<span class="rbt-sheet__bar rbt-sheet__bar--km"></span>
+<span class="rbt-sheet__bar rbt-sheet__bar--mi"></span>
+<span class="rbt-sheet__ticks rbt-sheet__ticks--mi" aria-hidden="true"><span>0</span><span data-rbt-mi>2 mi</span></span>
 </div>
 </div>
-<figcaption><span data-rbt-place>Washington Dulles International Airport at zoom level 11, from one set of tiles.</span> <a href="feature-guide/features/land-aerodrome-runway/">How aerodromes are drawn</a>, or <a data-rbt-viewer href="https://tileserver.releasablebasemaptiles.io/styles/RBT-TOPO/?vector#11/38.9531/-77.4565">open this view in the RBT viewer</a>. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and the other sources credited at the foot of this page.</figcaption>
+</div>
+<figcaption>Explore <a href="feature-guide/">how features are drawn</a> or <a data-rbt-viewer href="https://tileserver.releasablebasemaptiles.io/styles/RBT-TOPO/?vector#11/38.9531/-77.4565">open this view in the RBT viewer</a>. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and the other sources credited at the foot of this page.</figcaption>
 </figure>
 </div>
 
 <div class="rbt-paths" markdown>
 <div class="rbt-path" markdown>
 
-## Online maps
+## [Online maps](https://tileserver.releasablebasemaptiles.io/)
 
 Nothing to install. Open the [RBT viewer](https://tileserver.releasablebasemaptiles.io) to see every style in a web browser. For GIS software, MapProxy serves the same maps as ready-drawn image tiles over WMTS, a standard that almost all GIS software reads. Give the software this capabilities address:
 

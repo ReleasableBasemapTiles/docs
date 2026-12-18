@@ -3,7 +3,8 @@
 // file adds "Explore the map": the first click loads MapLibre GL JS from
 // assets/vendor/maplibre-gl/ and puts a live map of the chosen style over the
 // image, at the same view. Nothing is fetched from the library or the tile
-// server before that click.
+// server before that click. Before and after it, the file keeps the zoom line
+// and the scale bars in the sheet's margin true to what is shown.
 //
 // The theme's instant navigation swaps pages without a reload, so this runs on
 // each page through document$, and removes the map when its page is left.
@@ -13,8 +14,15 @@
   const STYLE_TIMEOUT = 20000; // milliseconds to wait for the style
   const DRAW_TIMEOUT = 10000; // then for the first whole draw, before showing what has come
   const STILL_WIDTH = 480; // CSS pixels across each still image, as the tile server drew it
+  const SCALE_ROOM = 0.36; // the most of the map's width a scale bar may take
+  const MILE = 1609.344; // metres
+  const FOOT = 0.3048; // metres
+  // A CSS pixel on the reference screen, 96 to the inch. Screens differ from
+  // it, so the 1:n scale is true to within that.
+  const CSS_PIXEL = 0.0254 / 96; // metres
 
   let live = null; // { map, figure } while a live map exists
+  const grouped = new Intl.NumberFormat("en-US");
 
   const make = (tag, className, text = "") => {
     const el = document.createElement(tag);
@@ -40,10 +48,29 @@
     return `${angle(lat, "N", "S", seconds)} ${angle(wrapped, "E", "W", seconds)}`;
   }
 
-  // The longest of 1, 2 or 5 times a power of ten that fits in `metres`.
-  function roundLength(metres) {
-    const power = 10 ** Math.floor(Math.log10(metres));
-    return [5, 2, 1].map(n => n * power).find(n => n <= metres);
+  // The longest of 1, 2 or 5 times a power of ten that fits in `amount`.
+  function roundLength(amount) {
+    const power = 10 ** Math.floor(Math.log10(amount));
+    return [5, 2, 1].map(n => n * power).find(n => n <= amount);
+  }
+
+  // Ground metres in one CSS pixel at this latitude and zoom (MapLibre's
+  // tiles are 512 pixels across).
+  function perPixel(lat, zoom) {
+    return (EARTH * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom);
+  }
+
+  // A scale bar's length as its label ("2 mi") and in words ("2 miles").
+  function length(amount, unit, one, many) {
+    const number = grouped.format(amount);
+    return { label: `${number} ${unit}`, words: `${number} ${amount === 1 ? one : many}` };
+  }
+
+  // 112331 -> "1:112,000": three figures, as screens differ by more than the
+  // rest would say.
+  function scaleText(denominator) {
+    const power = 10 ** Math.max(0, Math.floor(Math.log10(denominator)) - 2);
+    return `1:${grouped.format(Math.round(denominator / power) * power)}`;
   }
 
   // MapLibre draws with WebGL 2 and nothing else. A browser can have the
@@ -78,16 +105,17 @@
     const frame = figure.querySelector(".rbt-sheet__map");
     const picks = [...figure.querySelectorAll("input.rbt-sheet__pick")];
     const viewer = figure.querySelector("[data-rbt-viewer]");
-    const place = figure.querySelector("[data-rbt-place]");
     const scale = figure.querySelector(".rbt-sheet__scale");
-    const scaleLabel = figure.querySelector("[data-rbt-scale]");
+    const zoomLine = figure.querySelector("[data-rbt-zoom]");
+    const bars = figure.querySelector(".rbt-sheet__bars");
+    const kmLabel = figure.querySelector("[data-rbt-km]");
+    const miLabel = figure.querySelector("[data-rbt-mi]");
     const corners = Object.fromEntries(
       [...figure.querySelectorAll("[data-rbt-corner]")].map(el => [el.dataset.rbtCorner, el]),
     );
     const server = figure.dataset.server;
     const [lng, lat] = figure.dataset.center.split(",").map(Number);
     const start = { lng, lat, zoom: Number(figure.dataset.zoom) };
-    const startPlace = place?.textContent;
     let home = start; // the view the live map opens at
     let view = { ...start };
 
@@ -107,6 +135,39 @@
     }));
     link();
 
+    // The zoom line and the two scale bars, for a map `width` CSS pixels
+    // across at `metres` of ground to the pixel. The kilometre bar falls back
+    // to metres, and the mile bar to feet below a mile.
+    function describe(zoom, metres, width) {
+      if (!scale || !width) return;
+      const ground = width * metres;
+      const room = ground * SCALE_ROOM;
+      const km = roundLength(room);
+      const metric = km >= 1000
+        ? length(km / 1000, "km", "kilometre", "kilometres")
+        : length(km, "m", "metre", "metres");
+      const miles = room / MILE;
+      const [imperialMetres, imperial] = miles >= 1
+        ? [roundLength(miles) * MILE, length(roundLength(miles), "mi", "mile", "miles")]
+        : [roundLength(room / FOOT) * FOOT, length(roundLength(room / FOOT), "ft", "foot", "feet")];
+      scale.style.setProperty("--rbt-km", (km / ground).toFixed(4));
+      scale.style.setProperty("--rbt-mi", (imperialMetres / ground).toFixed(4));
+      if (kmLabel) kmLabel.textContent = metric.label;
+      if (miLabel) miLabel.textContent = imperial.label;
+      bars?.setAttribute("aria-label", `Scale bars: ${metric.words} and ${imperial.words}`);
+      if (zoomLine) zoomLine.textContent = `Zoom ${Math.round(zoom * 10) / 10} · ${scaleText(metres / CSS_PIXEL)}`;
+    }
+
+    // Until the map is live, the sheet shows a still image: STILL_WIDTH pixels
+    // of map at the start view, scaled to the frame. Its scale follows the
+    // frame's width; its zoom stays the one it was drawn at.
+    const still = new ResizeObserver(() => {
+      if (!document.contains(frame)) { still.disconnect(); return; }
+      const width = frame.clientWidth;
+      describe(start.zoom, (perPixel(start.lat, start.zoom) * STILL_WIDTH) / width, width);
+    });
+    still.observe(frame);
+
     if (!("WebGL2RenderingContext" in window)) return;
 
     const explore = make("button", "rbt-sheet__explore", "Explore the map");
@@ -121,8 +182,8 @@
     frame.append(explore, expand);
     figure.querySelector(".rbt-sheet__margin").after(note);
 
-    // The sheet's margin: corner coordinates and the scale bar, kept true to
-    // what the map shows.
+    // The sheet's margin: corner coordinates, the zoom line and the scale
+    // bars, kept true to what the map shows.
     function margin(map) {
       const bounds = map.getBounds();
       const [north, south, west, east] = [bounds.getNorth(), bounds.getSouth(), bounds.getWest(), bounds.getEast()];
@@ -133,27 +194,14 @@
       put("sw", south, west);
       put("se", south, east);
 
-      const width = map.getContainer().clientWidth;
-      const centre = map.getCenter();
-      const perPixel = (EARTH * Math.cos((centre.lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
-      if (!scale || !width) return;
-      const length = roundLength(width * perPixel * 0.36);
-      const [amount, unit, word] = length >= 1000 ? [length / 1000, "km", "kilometres"] : [length, "m", "metres"];
-      scale.style.setProperty("--rbt-scale", (length / (width * perPixel)).toFixed(4));
-      scale.setAttribute("aria-label", `Scale bar: ${amount} ${word}`);
-      if (scaleLabel) scaleLabel.textContent = `${amount} ${unit}`;
+      const zoom = map.getZoom();
+      describe(zoom, perPixel(map.getCenter().lat, zoom), map.getContainer().clientWidth);
     }
 
     function moved(map) {
       const centre = map.getCenter();
       view = { lng: centre.lng, lat: centre.lat, zoom: map.getZoom() };
       link();
-      if (!place) return;
-      const still = Math.abs(view.zoom - home.zoom) < 0.01
-        && Math.abs(view.lat - home.lat) < 0.0005 && Math.abs(view.lng - home.lng) < 0.0005;
-      place.textContent = still
-        ? startPlace
-        : `Zoom level ${Math.round(view.zoom * 10) / 10}, from one set of tiles.`;
     }
 
     function setExpanded(on) {
@@ -252,6 +300,7 @@
       if (chosen() !== asked) map.setStyle(styleUrl());
       // The map takes the keyboard only from a reader who has not moved on.
       const waiting = [explore, document.body, null].includes(document.activeElement);
+      still.disconnect();
       figure.classList.add("rbt-sheet--live");
       frame.querySelectorAll("img").forEach(img => img.remove());
       explore.hidden = true;
@@ -260,6 +309,9 @@
       map.on("move", () => margin(map));
       map.on("moveend", () => moved(map));
       margin(map);
+      // The map opens at `home`, which a wide frame makes closer than the
+      // start: the viewer link takes that view before the first move.
+      moved(map);
       if (waiting) map.getCanvas().focus({ preventScroll: true });
     });
   }
