@@ -561,6 +561,9 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   justify-content: space-between;
   gap: 0.6rem 1rem;
   margin-top: 0.5rem;
+  /* The scale bars are sized against this row in cqi: it is as wide as the
+     sheet, which is the map and the 14px of frame around it. */
+  container-type: inline-size;
 }
 
 /* Two rows of three: the styles that are maps in their own right, and the
@@ -620,15 +623,44 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   outline-offset: 2px;
 }
 
-/* 5 km is 35.05% of the still image's width (zoom 11 at 38.95°N), so the bar
-   stays true at any size. The 14px is the frame around the map. Once the map
-   is live, hero-map.js sets --rbt-scale and the label as the view changes. */
+/* The zoom level and the map's scale, over a bar in kilometres and one in
+   miles that share their zero. Each bar is a fraction of the map's width, so
+   it stays true at any size. Without scripting the fractions are the still
+   image's (zoom 11 at 38.95°N, 14.27 km across): 5 km is 0.3505 of it and
+   2 miles 0.2256, and 1:112,000 is its scale at its own 480px. With
+   scripting, hero-map.js sets --rbt-km, --rbt-mi, the labels and the scale
+   as the frame or the view changes. */
 .rbt-sheet__scale {
-  flex: 0 0 calc((100% - 14px) * var(--rbt-scale, 0.3505));
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  font-family: var(--md-code-font-family);
   font-size: 0.55rem;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
   color: var(--md-default-fg-color--light);
+}
+
+.rbt-sheet__zoom {
+  margin-bottom: 0.1rem;
+  white-space: nowrap;
+}
+
+.rbt-sheet__bars {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.rbt-sheet__bar--km,
+.rbt-sheet__ticks--km {
+  width: calc((100cqi - 14px) * var(--rbt-km, 0.3505));
+}
+
+.rbt-sheet__bar--mi,
+.rbt-sheet__ticks--mi {
+  width: calc((100cqi - 14px) * var(--rbt-mi, 0.2256));
 }
 
 .rbt-sheet__bar {
@@ -642,10 +674,18 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   );
 }
 
+/* The two bars share the line between them. */
+.rbt-sheet__bar + .rbt-sheet__bar {
+  margin-top: -1px;
+}
+
+/* A label longer than a short bar runs on past its end, not over the 0. */
 .rbt-sheet__ticks {
   display: flex;
   justify-content: space-between;
-  font-family: var(--md-code-font-family);
+  gap: 0.5em;
+  min-width: max-content;
+  white-space: nowrap;
 }
 
 .md-typeset .rbt-sheet figcaption {
