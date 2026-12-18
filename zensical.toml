@@ -5,7 +5,9 @@
 [project]
 site_name = "Releasable Basemap Tiles"
 site_description = "Documentation for Releasable Basemap Tiles (RBT): what the maps show, how to run them, and how the tiles are built."
-site_url = "https://releasablebasemaptiles.github.io/docs/"
+# The custom domain set in the repository's Pages settings. GitHub serves the
+# site at its root and redirects releasablebasemaptiles.github.io/docs/ there.
+site_url = "https://releasablebasemaptiles.io/"
 site_author = "ReleasableBasemapTiles"
 repo_url = "https://github.com/ReleasableBasemapTiles"
 repo_name = "ReleasableBasemapTiles"

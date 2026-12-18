@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-The build for the unified Releasable Basemap Tiles documentation site (<https://releasablebasemaptiles.github.io/docs/>), made with [Zensical](https://zensical.org). Almost none of the site's pages live here. They are pulled at build time from three other repositories in the `ReleasableBasemapTiles` organization (RBT-Public, rbt-local, abt), listed in `sources.toml`.
+The build for the unified Releasable Basemap Tiles documentation site (<https://releasablebasemaptiles.io/>), made with [Zensical](https://zensical.org). Almost none of the site's pages live here. They are pulled at build time from three other repositories in the `ReleasableBasemapTiles` organization (RBT-Public, rbt-local, abt), listed in `sources.toml`.
 
 What is authored here: `docs/index.md` (home page), `docs/assets/` (CSS, logo, favicon, the home page map's script, still images, and the vendored map library and fonts), `overrides/` (the RBT mark as a theme icon), `sources.toml`, `zensical.toml`, the two scripts and their tests, and the workflow.
 
@@ -21,7 +21,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python scripts/assemble.py fetch     # download the three sources into .sources/
 .venv/bin/python scripts/assemble.py render    # draw the feature guide's map images (see below)
 .venv/bin/python scripts/assemble.py build     # copy pages into docs/<mount>/, rewrite nav in zensical.toml
-.venv/bin/zensical serve                       # preview at http://localhost:8000/docs/
+.venv/bin/zensical serve                       # preview at http://localhost:8000/
 
 # The checks CI runs
 .venv/bin/pytest -q
@@ -82,7 +82,7 @@ All of these go through `_outside_code`, which skips fenced code blocks. Keep ne
   - The header is graphite in both schemes on purpose. `rbt.css` sets the night palette on `.md-header` itself, so what the theme and `guide.js` put inside it (search, scheme toggle, version menu) draws as on dark.
   - The logo is not an image. `theme.icon.logo = "rbt/mark"` with `custom_dir = "overrides"` inlines `overrides/.icons/rbt/mark.svg`. Its seven tiles have no fill and take `currentcolor` (light on the header, graphite or light in the phone drawer); only the lifted tile is fixed amber. `docs/assets/logo.svg` is the standalone master and is not used by the theme. The favicon is the sheet's 16px "A" variant and turns its tiles light under `prefers-color-scheme: dark`.
   - `theme.font = false`, so the theme loads no web fonts. IBM Plex Sans and Mono come only from `docs/assets/vendor/ibm-plex/ibm-plex.css` (in `extra_css` before `rbt.css`), and `rbt.css` names them in `--md-text-font` / `--md-code-font`. Only Sans 400, 400 italic, 500, 600 and 600 italic and Mono 400 and 500 are served: bold draws with the 600 face, which is the brand's heaviest. `VERSION.txt` there records the packages and checksums. Replace the files, the CSS and both licences together.
-- `check_links.py` reads the built HTML in `site/`, not Markdown, and resolves absolute links against the path in `site_url` (`/docs/`). It covers links Zensical's own `--strict` check does not: raw HTML links and anchors in pages copied from the sources.
+- `check_links.py` reads the built HTML in `site/`, not Markdown, and resolves absolute links against the path in `site_url` (`/`). It covers links Zensical's own `--strict` check does not: raw HTML links and anchors in pages copied from the sources.
 
 ### Home page map
 
@@ -118,6 +118,8 @@ Stop there and report the pull request's link. Do not merge it or turn on auto-m
 ## CI and publishing
 
 `.github/workflows/docs.yml` runs the full pipeline on pull requests (uploads the site as the `docs-site` artifact, does not publish), on pushes to `main`, nightly at 07:17 UTC (to pick up upstream changes), and on `workflow_dispatch`. A failed build publishes nothing. Because of the nightly run, a build can break with no change to this repository: check what changed in the three sources first.
+
+The site is published on the custom domain `releasablebasemaptiles.io`, set in the repository's Pages settings (Actions-based publishing uses no `CNAME` file). Its DNS is in Cloudflare with the proxy off, so GitHub issues and renews the certificate. `site_url` in `zensical.toml` must match the custom domain: the canonical links, the sitemap and `404.html`'s absolute paths come from it.
 
 Rendered map images are cached in CI keyed on the feature guide's inputs; a cold cache makes the build take about 20 minutes instead of 5.
 
