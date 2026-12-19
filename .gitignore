@@ -16,6 +16,10 @@ docs/rbt-local/
 docs/feature-guide/
 .build/
 
+# Pages made from the Word files in documents/ by scripts/assemble.py.
+# Change the Word file, not these.
+docs/btis/
+
 # Claude Code's per-machine settings
 .claude/
 

@@ -88,6 +88,11 @@ jobs:
       - name: Check links
         run: python scripts/check_links.py site
 
+      # Every word and picture of the Word files in documents/ must be on the
+      # built pages, in order, as the documents have them.
+      - name: Check the documents' pages against the documents
+        run: python scripts/docx_pages.py check site
+
       # The tabs in a page, in headless Chromium with the renderer's Playwright:
       # the line under the chosen tab when its typeface arrives late
       # (docs/assets/tab-line.js), and that the tabs work as before.

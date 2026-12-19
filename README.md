@@ -3,25 +3,29 @@
 One site for the Releasable Basemap Tiles documentation, published at
 <https://releasablebasemaptiles.io/>.
 
-The pages are not written here. They are pulled from three repositories each
+Most pages are not written here. They are pulled from three repositories each
 time the site is built, so each page is still edited where it has always lived:
 
 | Section of the site | Comes from | Path in the site |
 |---|---|---|
-| Feature Guide | [RBT-Public](https://github.com/ReleasableBasemapTiles/RBT-Public), `feature-guide/` on the `feature-guide` branch | `/feature-guide/` |
+| Guidance: the feature guide | [RBT-Public](https://github.com/ReleasableBasemapTiles/RBT-Public), `feature-guide/` on the `feature-guide` branch | `/feature-guide/` |
+| Guidance: the Basemap Tile Interoperability Standard (BTIS) | The five volumes' Word files in this repository, `documents/btis/` | `/btis/` |
 | Deploy RBT | [rbt-local](https://github.com/ReleasableBasemapTiles/rbt-local), `README.md`, `CHANGELOG.md` and `docs/` on `main` | `/rbt-local/` |
 | Build Tiles, Reference, Project | [abt](https://github.com/ReleasableBasemapTiles/abt), `docs/` on `main` | `/abt/` |
 
 Every page ends with a link to the file it was made from. To change a page,
 edit that file in its own repository. The site picks the change up on its next
-build.
+build. The BTIS pages are made from the Word files: see
+[Update a BTIS volume](#update-a-btis-volume).
 
 ## What is in this repository
 
 | File | What it is for |
 |---|---|
-| `sources.toml` | The three sources (repository and branch) and which tab each of their sections goes under |
+| `sources.toml` | The three sources (repository and branch), the documents kept here, and which tab each of their sections goes under |
 | `scripts/assemble.py` | Fetches the sources, copies their pages into `docs/`, and writes the navigation into `zensical.toml` |
+| `documents/btis/` | The five BTIS volumes as Word files, the BTIS overview page (`index.md`), and browser renderings of the volumes' EMF figures (`rendered/`) |
+| `scripts/docx_pages.py` | Turns each Word file into pages, and checks the built pages against the Word files word for word and picture for picture |
 | `scripts/check_links.py` | Checks every internal link, image and `#anchor` in the built site |
 | `scripts/check_tabs.mjs` | Checks the tabs in a page in a browser: the line under the chosen tab when its typeface arrives late, and that the tabs work as before |
 | `zensical.toml` | Site settings for [Zensical](https://zensical.org). The `nav` block between the marker lines is generated |
@@ -32,10 +36,10 @@ build.
 | `docs/assets/tab-line.js` | Keeps the line under the selected tab in a page the width of its label when the typeface arrives after the page is drawn |
 | `docs/assets/buttons.js` | Makes the light and dark switch, the menu, the tabs in a page and the feature guide's version menu work on networks that refuse form inputs |
 | `.github/workflows/docs.yml` | Builds, checks and publishes the site |
-| `tests/` | Tests for the two scripts |
+| `tests/` | Tests for the three scripts |
 
-`docs/abt/`, `docs/rbt-local/`, `docs/feature-guide/` and `.sources/` are made
-by the build and are not committed.
+`docs/abt/`, `docs/rbt-local/`, `docs/feature-guide/`, `docs/btis/` and
+`.sources/` are made by the build and are not committed.
 
 ## When the site is rebuilt
 
@@ -97,6 +101,7 @@ Run the same checks as the workflow before you open a pull request:
 .venv/bin/pytest -q
 .venv/bin/zensical build --clean --strict
 .venv/bin/python scripts/check_links.py
+.venv/bin/python scripts/docx_pages.py check
 node scripts/check_tabs.mjs
 ```
 
@@ -128,6 +133,41 @@ in `sources.toml`:
 title = "Build Tiles"
 items = ["abt:Overview", "abt:New section"]
 ```
+
+## Update a BTIS volume
+
+The BTIS pages under **Guidance** are made from the Word files in
+`documents/btis/` each time the site is built. Nothing in them is written by
+hand, and nothing in the documents is reworded or left out.
+
+To publish a new version of a volume:
+
+1. Put the new `.docx` in `documents/btis/` and delete the old one.
+2. Change its `file` under `[documents.btis]` in `sources.toml` to the new name.
+   Its `slug` decides its address (`/btis/volume-3/`): keep it.
+3. Update the volume's row in `documents/btis/index.md`: identifier, version
+   and date.
+4. Build the site. If the volume has a new EMF figure, which browsers cannot
+   show, the build stops and says to render it. With LibreOffice installed,
+   `assemble.py build` renders it into `documents/btis/rendered/` itself;
+   commit the new `.svg`.
+
+Each volume's first page holds its cover, contents, lists of figures and
+tables, and revision history. Each numbered chapter and each appendix gets a
+page of its own. Word draws some text itself, and the pages write it out:
+heading and list numbers, the words in text boxes, and the saved results of
+fields (cross-references, figure numbers, the contents). What Word adds only
+for print is left out: page numbers in footers, line numbers in the margin, and
+page breaks. A run of empty paragraphs, which Word uses as spacing, becomes one
+line's space.
+
+The workflow's last check, `scripts/docx_pages.py check`, reads every word and
+picture straight from each `.docx` and compares them, in order, with the built
+pages. Any difference fails the build and is listed.
+
+Some of the volumes' link addresses were rewritten by a mail filter, as
+`Blockedhttps://…`. The pages link to the address without the prefix; the
+text shown is the document's own.
 
 ## Change the home page map
 

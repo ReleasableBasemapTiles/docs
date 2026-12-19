@@ -3,7 +3,7 @@
 # scripts/assemble.py reads this file. It fetches each source repository at
 # `ref`, copies its pages under docs/<mount>/, and builds the site navigation
 # from each repository's own mkdocs.yml, so a page added there shows up here
-# without a change to this file.
+# without a change to this file. [documents] are kept in this repository.
 
 [sources.feature-guide]
 repo = "ReleasableBasemapTiles/RBT-Public"
@@ -23,6 +23,27 @@ repo = "ReleasableBasemapTiles/abt"
 ref = "main"
 mount = "abt"
 kind = "abt"
+
+# Documents kept in this repository as Word files, in `folder`. The build turns
+# each file into pages under docs/<mount>/<slug>/ with scripts/docx_pages.py:
+# its front matter (cover, contents, revision history), then one page per
+# chapter and appendix. Their navigation is "<title> > <file title> > <chapter>",
+# selected in [[tabs]] like a source's, as "<name>:<title>". To update a
+# document, replace its file and keep the name here in step.
+[documents.btis]
+folder = "documents/btis"
+mount = "btis"
+# Where the "Source" link under each page points.
+repo = "ReleasableBasemapTiles/docs"
+ref = "main"
+title = "Basemap Tile Interoperability Standard"
+files = [
+  { file = "NSG_BTIS_BTP_IS_v1_version1.1_20261216.docx", slug = "volume-1", title = "Volume 1: Basemap Tile Package" },
+  { file = "NSG_BTIS_BTS_IS_v2_version1.0_20261216.docx", slug = "volume-2", title = "Volume 2: Basemap Tile Service" },
+  { file = "BTIS_VOL_3_v1.0_TJB_20261216.docx", slug = "volume-3", title = "Volume 3: Topographic Style Maps" },
+  { file = "BTIS_VOL_4_v1.0_20261216.docx", slug = "volume-4", title = "Volume 4: The Overlay Style" },
+  { file = "BTIS_VOL_5_v1.0_TJB_20261216.docx", slug = "volume-5", title = "Volume 5: Dark Style Maps" },
+]
 
 # Links to the sites these repositories publish on their own are pointed at the
 # same page on this site.
@@ -48,11 +69,12 @@ title = "Home"
 page = "index.md"
 
 [[tabs]]
-title = "Feature Guide"
+title = "Guidance"
 index = "feature-guide:Home"
 items = [
   "feature-guide:Features",
   "feature-guide:Changes by version",
+  "btis:Basemap Tile Interoperability Standard",
 ]
 
 [[tabs]]
