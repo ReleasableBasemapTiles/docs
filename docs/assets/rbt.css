@@ -1251,3 +1251,29 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   margin-right: 0.2em;
   font-weight: 600;
 }
+
+/* A volume is one long page. On a wide screen the navigation on the left lists
+   its front matter's headings and its chapters under it. The list is the
+   theme's own contents of the page, which the theme writes there under the
+   active page and always hides (.md-nav__link[for=__toc] ~ .md-nav). Only its
+   first level shows; "On this page" on the right keeps every heading, as the
+   theme's floating "On this page" button does on a narrow screen. The theme's
+   script marks the heading in view in both lists, and the chapter that holds
+   it is marked here too. A browser without :has() keeps the right column
+   only. */
+@media screen and (min-width: 76.25em) {
+  .md-main__inner:has(.md-content .btis) .md-nav--primary .md-nav__item--active > .md-nav--secondary {
+    display: block;
+    margin: 0.2rem 0 0.4rem 0.6rem;
+    border-left: 0.05rem solid var(--md-default-fg-color--lightest);
+  }
+
+  .md-main__inner:has(.md-content .btis) .md-nav--primary .md-nav--secondary > .md-nav__title,
+  .md-main__inner:has(.md-content .btis) .md-nav--primary .md-nav--secondary .md-nav__list .md-nav {
+    display: none;
+  }
+
+  .md-main__inner:has(.md-content .btis) .md-nav--primary .md-nav--secondary .md-nav__item:has(.md-nav__link--active) > .md-nav__link {
+    color: var(--md-accent-fg-color);
+  }
+}

@@ -61,6 +61,7 @@ New tests stay off the network and do not wait: replace `urlopen`, pass the slee
 Some things no automated check covers. Check them in a browser (`zensical serve`):
 
 - **`hero-map.js`**, after changing it, the home page markup or the MapLibre version: normally, with scripting off, and with every `input` on the page disabled. Nothing from the map library or the tile server may be requested before "Explore the map" is pressed.
+- **A volume's page**, after changing its rules in `rbt.css` or how the converter writes headings: at 1440px, the volume's chapters show under it on the left, a chapter there leads to its heading, and the chapter in view is marked while scrolling, also inside a subsection; with scripting off, the list and its links still work.
 - **`buttons.js`**, after changing it, its rules in `rbt.css`, the Zensical version or the feature guide's version menu: normally, with scripting off, and with every `input`, `select` and `textarea` disabled. For each control the result must be the same as without the script. Two checks catch the dangerous failures: at the middle of every drawn switch label, the top element is its `.rbt-press`; and no `.rbt-press` is bigger than its label. `check_tabs.mjs` covers part of this, for the tabs in a page only.
 
 ## Rules
@@ -80,6 +81,7 @@ Some things no automated check covers. Check them in a browser (`zensical serve`
 - After changing `Numbering`, compare the labels with LibreOffice's text export of all five volumes (`soffice --headless --convert-to txt`) again: 1160 labels, no difference.
 - A new EMF figure needs a rendering in `documents/btis/rendered/`, or the build stops. With `soffice` installed, the build makes it: commit it.
 - To update a volume, replace its `.docx`, change its `file` in `sources.toml`, and update its row in `documents/btis/index.md`. A new volume also needs an entry in `files` and a row there.
+- Each volume is one page, and each chapter and appendix an anchor on it named as its page was (`#section-5`, `#appendix-a`). Keep those names, and keep the 43 redirects in `zensical.toml` from the old chapter pages (`btis/volume-N/section-<n>.md`) to them. A new volume or chapter needs no redirect.
 
 ### The look
 
@@ -108,6 +110,7 @@ Some things no automated check covers. Check them in a browser (`zensical serve`
 Zensical is pinned in `requirements.txt`. A bump needs a visual check, the browser checks of `hero-map.js` and `buttons.js` above, and these:
 
 - The theme still listens for `change` on the palette inputs, the tab inputs and `[data-md-toggle=search]`; links same-named tabs through `data-md-switching` and `input.click()`; closes the menu by `input.click()` on `[data-md-toggle=drawer]`; and wraps a tab label's text in a link that calls `label.click()`. `buttons.js` relies on each.
+- The theme still writes the page's own contents into the navigation under the active page, hides it with `.md-nav--primary .md-nav__link[for=__toc] ~ .md-nav`, leaves a leading h1 out of it, and tracks every `[data-md-component=toc]`. The chapters on the left of a volume's page rely on each.
 - The theme sets no `position: static` on a switch label. If it did, that label's press button would spread over the nearest positioned ancestor and take every click there.
 - If the theme now measures the line under a tab again when fonts load, `check_tabs.mjs`'s control cases (run with `tab-line.js` blocked) fail and say so. Then delete `tab-line.js`, its line in `extra_javascript`, and those cases.
 
