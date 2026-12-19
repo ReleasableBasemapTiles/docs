@@ -219,12 +219,28 @@ async function follow(page, origin, address) {
   await page.waitForURL(url => url.pathname === address, SAME);
 }
 
+// Once the address has stopped changing. The theme writes the heading in view
+// into the address 250ms after the page stops scrolling (navigation.tracking).
+async function addressStill(page, quiet = 600, ms = 5000) {
+  let last = await page.evaluate(() => location.href);
+  let since = Date.now();
+  for (const end = Date.now() + ms; Date.now() - since < quiet && Date.now() < end;) {
+    await sleep(100);
+    const now = await page.evaluate(() => location.href);
+    if (now !== last) [last, since] = [now, Date.now()];
+  }
+}
+
 // A press with the pointer in the middle of a tab's label, as a reader's
-// would be. Returns the label's text. tab -1 is the last.
+// would be: scrolled to, then pressed. Returns the label's text. tab -1 is the
+// last. The press waits for the address to settle after the scroll: the theme
+// and the press both write the address, and without the wait, which comes
+// last depends on how fast the machine is.
 async function press(page, set, tab) {
   const labels = page.locator(".tabbed-set >> visible=true").nth(set).locator(":scope > .tabbed-labels > label");
   const label = tab < 0 ? labels.last() : labels.nth(tab);
   await label.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  await addressStill(page);
   const box = await label.boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   return (await label.textContent()).trim();
@@ -433,7 +449,8 @@ async function behaves(browser, origin, address, next, disabled) {
   const [was, now] = [runs[false], runs[true]];
   const state = s => JSON.stringify([s.name, s.chosen, s.address, s.stored]);
   was.forEach((s, i) => check(now[i] && state(s) === state(now[i]), `${mode}, ${s.name}`,
-    "the chosen tabs, the address and the remembered tabs should be the same with and without tab-line.js"));
+    "the chosen tabs, the address and the remembered tabs should be the same with and without tab-line.js: "
+    + `without it ${state(s)}, with it ${now[i] ? state(now[i]) : "no such step"}`));
   // Where the theme has just measured, in both runs, the lines agree as well.
   was.forEach((s, i) => s.pressed && check(JSON.stringify(s.lines) === JSON.stringify(now[i]?.lines), `${mode}, ${s.name}`,
     "the lines should be the same with and without tab-line.js"));
