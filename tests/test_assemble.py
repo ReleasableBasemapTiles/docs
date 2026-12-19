@@ -137,6 +137,35 @@ def test_build_nav_fails_on_an_unknown_source():
         assemble.build_nav(tabs, NAVS, MOUNTS)
 
 
+def test_the_documents_are_placed_under_the_guidance_tab():
+    config = tomllib.loads((Path(__file__).resolve().parents[1] / "sources.toml").read_text(encoding="utf-8"))
+    guidance = next(tab for tab in config["tabs"] if tab["title"] == "Guidance")
+    doc = config["documents"]["btis"]
+    volume = ["index.md", {"1 Purpose": "section-1.md"}, {"Appendix A – Samples": "appendix-a.md"}]
+    navs = {
+        "feature-guide": [
+            {"Home": "index.md"},
+            {"Features": ["features/index.md"]},
+            {"Changes by version": "changes.md"},
+        ],
+        "btis": assemble.documents_nav(doc, [volume] * len(doc["files"])),
+    }
+    mounts = {"feature-guide": "feature-guide", "btis": doc["mount"]}
+    (tab,) = assemble.build_nav([guidance], navs, mounts)
+    children = tab["Guidance"]
+    assert children[0] == "feature-guide/index.md"
+    section = children[-1][doc["title"]]
+    assert section[0] == "btis/index.md"
+    assert section[1] == {
+        doc["files"][0]["title"]: [
+            "btis/volume-1/index.md",
+            {"1 Purpose": "btis/volume-1/section-1.md"},
+            {"Appendix A – Samples": "btis/volume-1/appendix-a.md"},
+        ]
+    }
+    assert [next(iter(entry)) for entry in section[1:]] == [f["title"] for f in doc["files"]]
+
+
 def test_external_links_in_a_source_nav_are_kept_and_need_no_placing():
     navs = {"abt": [{"Home": "index.md"}, {"GitHub": "https://github.com/example/abt"}]}
     tabs = [{"title": "Build", "index": "abt:Home", "items": ["abt:GitHub"]}]

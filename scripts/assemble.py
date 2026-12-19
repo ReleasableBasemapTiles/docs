@@ -9,6 +9,9 @@ The documentation lives in three repositories (see sources.toml). Nothing they
 publish is edited or stored here: `build` copies their pages under
 docs/<mount>/ (ignored by git), and rewrites the navigation in zensical.toml
 from each repository's own mkdocs.yml. Then `zensical build` makes the site.
+
+The [documents] in sources.toml are Word files kept in this repository. `build`
+turns them into pages under docs/<mount>/ too, with scripts/docx_pages.py.
 """
 
 from __future__ import annotations
@@ -33,6 +36,8 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import yaml
+
+import docx_pages
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES_DIR = ROOT / ".sources"
@@ -443,6 +448,59 @@ KINDS = {"abt": _abt, "rbt-local": _rbt_local, "feature-guide": _feature_guide}
 SKIP_DIRS = {"_hooks", "__pycache__"}
 
 
+# --- documents kept in this repository ---------------------------------------
+
+
+def build_documents(name: str, doc: dict) -> list:
+    """Turn one [documents] table's Word files into pages under docs/<mount>/.
+
+    Returns their navigation, as a source's mkdocs.yml would give it: one
+    section titled `title`, opening on the folder's index.md, with a section
+    for each file holding its front matter and then its chapters.
+    """
+    folder = ROOT / doc["folder"]
+    dest = DOCS_DIR / doc["mount"]
+    overview = folder / "index.md"
+    if not overview.is_file():
+        raise AssembleError(f"{overview.relative_to(ROOT)} is missing: it is the first page of [documents.{name}]")
+    shutil.rmtree(dest, ignore_errors=True)
+    dest.mkdir(parents=True)
+    shutil.copyfile(overview, dest / "index.md")
+    origins = {"index.md": f"{doc['folder']}/index.md"}
+    navs: list[list] = []
+    for volume in doc["files"]:
+        path = folder / volume["file"]
+        if not path.is_file():
+            raise AssembleError(
+                f"{path.relative_to(ROOT)} is missing. Add it, or change its entry in [documents.{name}] in sources.toml"
+            )
+        try:
+            nav, repaired = docx_pages.convert(
+                path, dest / volume["slug"], title=volume["title"], rendered=folder / "rendered"
+            )
+        except docx_pages.ConvertError as error:
+            raise AssembleError(str(error)) from error
+        if repaired:
+            print(f"{volume['file']}: {len(repaired)} link addresses written with a mail filter's prefix were repaired")
+        for page in _pages(nav):
+            origins[f"{volume['slug']}/{page}"] = f"{doc['folder']}/{volume['file']}"
+        navs.append(nav)
+    for page, origin in origins.items():
+        path = dest / page
+        text = path.read_text(encoding="utf-8")
+        line = source_line(doc["repo"], doc["ref"], origin)
+        path.write_text(f"{text.rstrip()}\n\n{line}\n", encoding="utf-8")
+    return documents_nav(doc, navs)
+
+
+def documents_nav(doc: dict, navs: list[list]) -> list:
+    """The navigation of a [documents] table, given each file's own navigation."""
+    entries: list = ["index.md"]
+    for volume, nav in zip(doc["files"], navs, strict=True):
+        entries.append({volume["title"]: [_mounted(entry, volume["slug"]) for entry in nav]})
+    return [{doc["title"]: entries}]
+
+
 def build(config: dict) -> None:
     sources: dict[str, dict] = config["sources"]
     navs: dict[str, list] = {}
@@ -460,6 +518,13 @@ def build(config: dict) -> None:
         dest = DOCS_DIR / source["mount"]
         shutil.rmtree(dest, ignore_errors=True)
         shutil.copytree(folder, dest, ignore=shutil.ignore_patterns(*SKIP_DIRS))
+
+    documents: dict[str, dict] = config.get("documents", {})
+    for name, doc in documents.items():
+        if name in sources:
+            raise AssembleError(f"sources.toml: [documents.{name}] has the name of a source. Give it another")
+        navs[name] = build_documents(name, doc)
+        mounts[name] = doc["mount"]
 
     pages = {p.relative_to(DOCS_DIR).as_posix() for p in DOCS_DIR.rglob("*.md")}
     for name, source in sources.items():

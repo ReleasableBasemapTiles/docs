@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-The build for the unified Releasable Basemap Tiles documentation site (<https://releasablebasemaptiles.io/>), made with [Zensical](https://zensical.org). Almost none of the site's pages live here. They are pulled at build time from three other repositories in the `ReleasableBasemapTiles` organization (RBT-Public, rbt-local, abt), listed in `sources.toml`.
+The build for the unified Releasable Basemap Tiles documentation site (<https://releasablebasemaptiles.io/>), made with [Zensical](https://zensical.org). Almost none of the site's pages live here. They are pulled at build time from three other repositories in the `ReleasableBasemapTiles` organization (RBT-Public, rbt-local, abt), listed in `sources.toml`. The exception is the five volumes of the Basemap Tile Interoperability Standard (BTIS), kept here as Word files in `documents/btis/` and turned into pages at build time.
 
-What is authored here: `docs/index.md` (home page), `docs/assets/` (CSS, logo, favicon, the home page map's script, the script that puts buttons over the theme's switches, the script that keeps the line under a tab true to its label, still images, and the vendored map library and fonts), `overrides/` (the RBT mark as a theme icon), `sources.toml`, `zensical.toml`, the two scripts and their tests, and the workflow.
+What is authored here: `documents/btis/` (the BTIS Word files, the BTIS overview page `index.md`, and `rendered/`, SVG renderings of the volumes' EMF figures), `docs/index.md` (home page), `docs/assets/` (CSS, logo, favicon, the home page map's script, the script that puts buttons over the theme's switches, the script that keeps the line under a tab true to its label, still images, and the vendored map library and fonts), `overrides/` (the RBT mark as a theme icon), `sources.toml`, `zensical.toml`, the three scripts and their tests, and the workflow.
 
-**Do not edit anything under `docs/abt/`, `docs/rbt-local/`, `docs/feature-guide/`, `.sources/` or `.build/`.** They are generated, ignored by git, and overwritten by the next build. To change a page's content, edit the file in its own repository (each built page ends with a "Source" link to it). To change how a page is transformed on the way in, edit `scripts/assemble.py`.
+**Do not edit anything under `docs/abt/`, `docs/rbt-local/`, `docs/feature-guide/`, `docs/btis/`, `.sources/` or `.build/`.** They are generated, ignored by git, and overwritten by the next build. To change a page's content, edit the file in its own repository (each built page ends with a "Source" link to it). To change how a page is transformed on the way in, edit `scripts/assemble.py`, or `scripts/docx_pages.py` for the BTIS pages. **Never edit the text of a BTIS volume, here or in its pages**: the user's requirement is that nothing in the documents is modified or removed, and CI checks it word for word.
 
 ## Commands
 
@@ -27,6 +27,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/pytest -q
 .venv/bin/zensical build --clean --strict
 .venv/bin/python scripts/check_links.py
+.venv/bin/python scripts/docx_pages.py check     # the BTIS pages against the Word files
 
 # One test
 .venv/bin/pytest -q tests/test_assemble.py::test_nav_toml_round_trips
@@ -44,11 +45,11 @@ There is no linter configured. `# noqa` comments in the scripts follow Ruff's ru
 
 ### Pipeline
 
-`sources.toml` → `assemble.py fetch` → `assemble.py render` → `assemble.py build` → `zensical build` → `check_links.py`
+`sources.toml` → `assemble.py fetch` → `assemble.py render` → `assemble.py build` → `zensical build` → `check_links.py` → `docx_pages.py check`
 
 - **fetch** downloads each source as GitHub's tarball of `repo@ref` into `.sources/<repo-name>/` and writes `.source.json` (repo, ref, commit sha) into it. No git or credentials are involved; the sources are public. A download that fails is tried again over about two minutes (`RETRY_WAITS`, with a line printed for each try), except on 401, 403 and 404. Paths in `KEEP` (the feature guide's rendered maps, build manifest and `node_modules`) are carried over from the previous checkout so a re-fetch does not throw away 15 minutes of rendering.
 - **render** runs the feature guide's own tooling inside its checkout (`npm run render`, then `tools/pages.py`), which produces its Markdown pages and `mkdocs.yml`. `build` fails with a pointer to `render` if this has not been done.
-- **build** does everything else, per source: copies its pages to `docs/<mount>/`, post-processes each Markdown file, builds the navigation, and writes `.build/build-info.md`.
+- **build** does everything else, per source: copies its pages to `docs/<mount>/`, post-processes each Markdown file, builds the navigation, and writes `.build/build-info.md`. It also turns each `[documents]` table's Word files into pages (see Documents kept here).
 
 ### Source kinds
 
@@ -120,13 +121,34 @@ Where it leans on the pinned theme (check these after a Zensical bump):
 
 After changing `buttons.js`, its rules in `rbt.css`, the Zensical version or the feature guide's version menu, check in a browser three ways: normally, with scripting off, and with every `input`, `select` and `textarea` disabled. For each control the result must be the same as without the script. Two checks catch the dangerous failures: at the middle of every drawn switch label the top element is its `.rbt-press`, and no `.rbt-press` is bigger than its label.
 
+### Documents kept here (BTIS)
+
+`[documents.btis]` in `sources.toml` lists the five Word files in `documents/btis/`, each with a `slug` (its folder, `volume-N`) and a nav `title`, plus the section `title`, `mount` and the `repo`/`ref` the Source links point at. `assemble.py build_documents` copies `documents/btis/index.md` (the hand-written overview) to `docs/btis/index.md`, calls `docx_pages.convert()` for each file into `docs/btis/<slug>/`, appends a Source line linking to the `.docx` on GitHub, and returns the nav (`documents_nav`), which is registered in `navs` and `mounts` like a source's. So `"btis:Basemap Tile Interoperability Standard"` in the Guidance tab places it, and the "every page placed" check covers it.
+
+`scripts/docx_pages.py` uses the standard library only (zipfile, ElementTree). What it does that matters when changing it:
+
+- **Pages.** Section 0 is the cover when the document has a section break. The front matter (cover, contents, lists of figures and tables, revision history) is `index.md`. A chapter starts at a body heading numbered at the first level of its list, or titled "Appendix X", no deeper in the outline than the first chapter: `section-<n>.md`, `appendix-<x>.md`. A heading with nothing but its number (Vol 4 has one) is drawn as a paragraph, not a heading.
+- **Numbers.** Word draws heading and list numbers; they are not in the text. `Numbering` keeps a counter per abstract list. A `startOverride` restarts the list at the first paragraph of that `num`. Levels above the one used that the list has not used yet count as used once (Vols 3 to 5: "1.1 Purpose" uses the heading list's second level under an "Introduction" numbered by another list, and the next heading is "2 Scope", as Word and LibreOffice draw it). Labels go in `<span class="btis-label">`. They were checked against LibreOffice's own text export of all five volumes (`soffice --headless --convert-to txt`): 1160 labels, no difference. Do that again after changing `Numbering`.
+- **Spacing.** Each paragraph keeps Word's space before and after (`--btis-before`, `--btis-after`; none under `contextualSpacing`). A run of empty paragraphs is not written but marks the next block `btis-gap`, a line's space. Page numbers, line numbers (Vols 2 to 5 print them in the margin) and page breaks are print layout and are not reproduced.
+- **Text Word draws itself.** Text boxes: only `mc:Choice` is read, never `mc:Fallback`, which repeats it. Fields: the saved result is shown, the instruction is not. Floating drawings in one paragraph are ordered by their vertical offset (`_stack_floats`): Figure 2's caption in Vols 1 and 2 is a text box anchored before the picture it stands under.
+- **Markdown.** Each page's body is `<div class="btis" markdown>`. Headings are Markdown (`# <span class="btis-label">6</span> Title { #_Toc… }`) so the theme's "on this page" and search see them; everything else is raw HTML, one block per line. Text in headings is written with every Markdown character as a numeric reference (`_escape_markdown`). Tabs are `&#9;`, because Markdown turns a literal tab into spaces. `.btis-p` has `white-space: pre-wrap`, so spaces in Vol 3's JSON are kept.
+- **Links.** Internal links (`w:anchor`, `REF`/`PAGEREF` with `\h`) are written as `@@a:<bookmark>@@` and resolved to `page/#bookmark` after the page split. A link to a bookmark the document does not have is kept as text with no `href`, and printed. External addresses with a mail filter's `Blocked`/`BLOCKED` prefix are repaired (`repair_url`); the visible text is unchanged. `convert()` returns the repairs.
+- **Pictures.** Copied from `word/media/` to `docs/btis/<slug>/media/`. EMF and WMF are shown as `documents/btis/rendered/<sha256 of the EMF>.svg`, made with LibreOffice once and committed, so CI needs no LibreOffice. A new EMF without a rendering stops the build with a `ConvertError` (an `AssembleError` in `build`), or is rendered when `soffice` is installed. Pictures in tables and on the cover get `off-glb` so the lightbox leaves them alone.
+- **Colours.** Black, auto and the documents' near-black greys take the theme's text colour; Word's link blues take the link colour (`.btis-c-link`, Amber Text on light). Highlights keep Word's colours with graphite text in both schemes: the text names them ("highlighted in green").
+
+`docx_pages.py check [site]` is the fidelity check, run in CI after `check_links.py`. `docx_words` reads each `.docx` without the converter (skipping `mc:Fallback`, deleted text, field instructions and hidden runs), and `_PageWords` reads the text inside `div.btis` of the volume's built pages in nav order, leaving out `.btis-label` and the theme's permalinks. Body words, footnote words and picture checksums must match exactly. If a change to the converter makes the check fail, fix the converter: never relax the check or edit a document.
+
+The look is the `BTIS documents` section at the end of `rbt.css`. Indents come in as `--btis-left` and `--btis-hang`, capped at 30vw so a deep indent does not overrun a phone. Tables keep Word's column widths (`table-layout: fixed`) with a 32rem minimum (narrower than the page on a desktop), and scroll sideways inside `.btis-table`.
+
+To update a volume, replace its `.docx`, change its `file` in `sources.toml`, and update its row in `documents/btis/index.md`. A new volume also needs a new entry in `files` and a row there.
+
 ### Error handling convention
 
 Problems the person running the build can fix are raised as `AssembleError` with a message that says what to do, and reported by `main()` as `error: ...` with no traceback. Follow that for new failure modes instead of letting exceptions escape.
 
 ### Tests
 
-`tests/` covers only the pure functions (nav building, TOML writing, slugging, link rewriting, the link checker) and `_download`'s retries, which are tested with `urlopen` replaced and the sleep passed in: no test touches the network or waits. `fetch`, `render` and `build` touch the network and filesystem and are exercised by the workflow, not by pytest. `hero-map.js`, `buttons.js` and `tab-line.js` have no automated test: check them in a browser (`zensical serve`). For `hero-map.js`, after changing it, the home page markup or the MapLibre version; for `buttons.js`, see Controls where form inputs are refused. For `tab-line.js`, after changing it, the fonts or the Zensical version: with Playwright, delay only `ibm-plex-sans-latin-500-normal.woff2` by about 2.5 seconds, open a feature page with `waitUntil: "domcontentloaded"`, wait 6 seconds, and compare each visible `.tabbed-set`'s `--md-indicator-width` with its checked label's width. They must agree within 1px; with `tab-line.js` blocked they differ by about 5px.
+`tests/` covers only the pure functions (nav building, TOML writing, slugging, link rewriting, the link checker) and `_download`'s retries, plus `docx_pages.py` on small Word files each test writes into `tmp_path` (numbering, page split, escaping, tables, text boxes, fields, link repair, footnotes and the check's two readers), which are tested with `urlopen` replaced and the sleep passed in: no test touches the network or waits. `fetch`, `render` and `build` touch the network and filesystem and are exercised by the workflow, not by pytest. `hero-map.js`, `buttons.js` and `tab-line.js` have no automated test: check them in a browser (`zensical serve`). For `hero-map.js`, after changing it, the home page markup or the MapLibre version; for `buttons.js`, see Controls where form inputs are refused. For `tab-line.js`, after changing it, the fonts or the Zensical version: with Playwright, delay only `ibm-plex-sans-latin-500-normal.woff2` by about 2.5 seconds, open a feature page with `waitUntil: "domcontentloaded"`, wait 6 seconds, and compare each visible `.tabbed-set`'s `--md-indicator-width` with its checked label's width. They must agree within 1px; with `tab-line.js` blocked they differ by about 5px.
 
 ## Finishing a change
 
@@ -142,7 +164,7 @@ Stop there and report the pull request's link. Do not merge it or turn on auto-m
 
 ## CI and publishing
 
-`.github/workflows/docs.yml` runs the full pipeline on pull requests (uploads the site as the `docs-site` artifact, does not publish), on pushes to `main`, nightly at 07:17 UTC (to pick up upstream changes), and on `workflow_dispatch`. A failed build publishes nothing. Because of the nightly run, a build can break with no change to this repository: check what changed in the three sources first.
+`.github/workflows/docs.yml` runs the full pipeline, ending with `docx_pages.py check`, on pull requests (uploads the site as the `docs-site` artifact, does not publish), on pushes to `main`, nightly at 07:17 UTC (to pick up upstream changes), and on `workflow_dispatch`. A failed build publishes nothing. Because of the nightly run, a build can break with no change to this repository: check what changed in the three sources first.
 
 The site is published on the custom domain `releasablebasemaptiles.io`, set in the repository's Pages settings (Actions-based publishing uses no `CNAME` file). Its DNS is in Cloudflare with the proxy off, so GitHub issues and renews the certificate. `site_url` in `zensical.toml` must match the custom domain: the canonical links, the sitemap and `404.html`'s absolute paths come from it.
 
