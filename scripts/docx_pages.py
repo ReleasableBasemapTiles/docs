@@ -4,9 +4,9 @@
     python scripts/docx_pages.py check [site]
 
 `scripts/assemble.py build` calls `convert()` for each document listed under
-[documents] in sources.toml. It writes one Markdown page for the document's front
-matter (cover, contents, revision history) and one for each numbered chapter and
-appendix, with the images beside them.
+[documents] in sources.toml. It writes the document as one Markdown page, with
+the images beside it: its front matter (cover, contents, revision history),
+then each numbered chapter and appendix, each with an anchor of its own.
 
 Word draws some of a document's text itself: list and heading numbers, the
 contents of text boxes, field results. Each is written out as text here, so the
@@ -563,8 +563,10 @@ class Block:
 
 
 @dataclass
-class Page:
-    slug: str
+class Part:
+    """The front matter, or one chapter or appendix, of a document's page."""
+
+    slug: str  # "index" for the front matter, else the chapter's anchor
     title: str
     blocks: list[Block]
 
@@ -1410,7 +1412,7 @@ def _shown(path: Path) -> str:
         return str(path)
 
 
-# --- pages ------------------------------------------------------------------------------------
+# --- the page: front matter, chapters and appendices ------------------------------------------
 
 APPENDIX = re.compile(r"^\s*Appendix\s+([A-Za-z0-9]+)\b")
 
@@ -1419,8 +1421,8 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "page"
 
 
-def paginate(blocks: list[Block]) -> list[Page]:
-    """The front matter, then one page per chapter and appendix.
+def split_parts(blocks: list[Block]) -> list[Part]:
+    """The front matter, then one part per chapter and appendix.
 
     A chapter starts at a heading numbered at the first level of its list, or
     titled "Appendix ...", no deeper in the outline than the first chapter.
@@ -1436,7 +1438,7 @@ def paginate(blocks: list[Block]) -> list[Page]:
             return False
         return bool((h.label and h.ilvl == 0) or APPENDIX.match(h.text))
 
-    pages = [Page("index", "", [])]
+    parts = [Part("index", "", [])]
     used = {"index"}
     for block in blocks:
         if starts(block):
@@ -1452,104 +1454,115 @@ def paginate(blocks: list[Block]) -> list[Page]:
             while slug in used:
                 slug, n = f"{base}-{n}", n + 1
             used.add(slug)
-            pages.append(Page(slug, " ".join(f"{h.label} {h.text}".split()), []))
-        pages[-1].blocks.append(block)
-    return pages
+            parts.append(Part(slug, " ".join(f"{h.label} {h.text}".split()), []))
+        parts[-1].blocks.append(block)
+    return parts
 
 
-def _relative(to_slug: str) -> str:
-    """A link to page `to_slug` of the same volume, as Zensical wants it written.
-
-    Zensical rewrites links in raw HTML as it does Markdown links: relative to
-    the Markdown file, and to a page by its .md name.
-    """
-    return f"{to_slug}.md"
+_MARKDOWN_ID = re.compile(r"[A-Za-z_][\w.:-]*")
 
 
-def convert(docx: Path, dest: Path, *, title: str, rendered: Path | None = None) -> tuple[list, list[tuple[str, str]]]:
-    """Write the pages of one document under `dest`, with its pictures in dest/media.
+def convert(
+    docx: Path, dest: Path, *, title: str, rendered: Path | None = None
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """Write one document as one page, dest/index.md, with its pictures in dest/media.
 
-    Returns the document's navigation, with paths relative to `dest`
-    (["index.md", {"1 Purpose": "section-1.md"}, ...]), and the link addresses
-    that were repaired, as (written, repaired) pairs.
+    Returns its chapters and appendices in order, as (anchor, title) pairs
+    ([("section-1", "1 Purpose"), ...]), and the link addresses that were
+    repaired, as (written, repaired) pairs.
     """
     conv = Converter(docx, rendered)
-    blocks = conv.blocks()
-    pages = paginate(blocks)
-    headers = conv.running_headers()
+    parts = split_parts(conv.blocks())
 
-    where: dict[str, str] = {}
-    for page in pages:
-        for block in page.blocks:
-            for ident in [*block.ids, *([block.heading.id] if block.heading and block.heading.id else [])]:
-                where.setdefault(ident, page.slug)
-            for ident in re.findall(r'id="([^"]+)"', block.html):
-                where.setdefault(html.unescape(ident), page.slug)
+    ids: set[str] = set()
+    for part in parts:
+        for block in part.blocks:
+            ids.update(block.ids)
+            if block.heading and block.heading.id:
+                ids.add(block.heading.id)
+            ids.update(html.unescape(ident) for ident in re.findall(r'id="([^"]+)"', block.html))
+    taken = sorted(ids & {part.slug for part in parts[1:]})
+    if taken:
+        raise ConvertError(
+            f"{_shown(docx)}: the anchors of its chapters are ids the document already uses: {', '.join(taken)}"
+        )
     dead: list[str] = []
+
+    def link(match: re.Match[str]) -> str:
+        name = html.unescape(match.group(1))
+        if name not in ids:
+            dead.append(name)
+            return ""
+        return f'href="#{html.escape(name)}"'
+
+    text = _volume_markdown(conv, parts, title, dest.name, conv.running_headers())
+    text = re.sub(r'href="@@a:([^"]*)@@"', link, text)
+    text = re.sub(r"@@m:([^@]+)@@", lambda m: f"media/{m.group(1)}", text)
 
     shutil.rmtree(dest, ignore_errors=True)
     (dest / "media").mkdir(parents=True)
-    nav: list = []
-    for page in pages:
-        text = _page_markdown(conv, page, pages, title, headers)
-
-        def link(match: re.Match[str], slug: str = page.slug) -> str:
-            name = html.unescape(match.group(1))
-            if name not in where:
-                dead.append(name)
-                return ""
-            target = "" if where[name] == slug else _relative(where[name])
-            return f'href="{html.escape(target)}#{html.escape(name)}"'
-
-        text = re.sub(r'href="@@a:([^"]*)@@"', link, text)
-        text = re.sub(r"@@m:([^@]+)@@", lambda m: f"media/{m.group(1)}", text)
-        (dest / f"{page.slug}.md").write_text(text, encoding="utf-8")
-        nav.append("index.md" if page.slug == "index" else {page.title: f"{page.slug}.md"})
+    (dest / "index.md").write_text(text, encoding="utf-8")
     for name, data in conv.media.values():
         (dest / "media" / name).write_bytes(data)
     if dead:
         print(f"{docx.name}: {len(dead)} links to places the document does not have, kept as text: "
               + ", ".join(sorted(set(dead))))
-    return nav, sorted(set(conv.repaired))
+    return [(part.slug, part.title) for part in parts[1:]], sorted(set(conv.repaired))
 
 
-def _page_markdown(conv: Converter, page: Page, pages: list[Page], title: str, headers: list[str]) -> str:
-    blocks = page.blocks
-    headings = [b.heading for b in blocks if b.heading]
-    if page.slug == "index":
-        base = min((h.outline for h in headings), default=0)
-        level = lambda h: min(6, 2 + h.outline - base)  # noqa: E731 - the theme writes the h1
-    else:
-        base = headings[0].outline
-        level = lambda h: 1 if h is headings[0] else max(2, min(6, 1 + h.outline - base))  # noqa: E731
-    parts: list[str] = []
-    cover: list[str] = []
-    notes: list[int] = []
-    for block in blocks:
-        notes += block.notes
-        if block.section == conv.cover and page.slug == "index":
-            cover.append(block.html)
-            continue
-        if block.heading:
+def _heading_markdown(h: Heading, level: int, anchor: str | None = None) -> str:
+    """A heading as a Markdown line. Markdown gives it one id, the chapter's
+    anchor if it has one, else Word's; any other id is an empty span before its text."""
+    ident = anchor or (h.id if h.id and _MARKDOWN_ID.fullmatch(h.id) else None)
+    spans = "".join(f'<span id="{html.escape(i)}"></span>' for i in (h.id,) if i and i != ident)
+    suffix = f" {{ #{ident} }}" if ident else ""
+    return f"{'#' * level} {spans}{h.inline}{suffix}"
+
+
+def _volume_markdown(conv: Converter, parts: list[Part], title: str, slug: str, headers: list[str]) -> str:
+    """The whole document as one page: its front matter, then each chapter and appendix.
+
+    The page's h1 is `title`. The front matter's headings and the chapters are
+    h2, which the theme lists under the page in the navigation on the left; a
+    chapter's h2 has its anchor as its id (#section-5, #appendix-a), and what is
+    under it starts at h3. Each part's footnotes follow it, as they would on a
+    page of their own.
+    """
+    body: list[str] = []
+    for part in parts:
+        chapter = part.blocks[0].heading if part.slug != "index" else None
+        headings = [b.heading for b in part.blocks if b.heading]
+        base = chapter.outline if chapter else min((h.outline for h in headings), default=0)
+        lines: list[str] = []
+        cover: list[str] = []
+        notes: list[int] = []
+        for block in part.blocks:
+            notes += block.notes
             h = block.heading
-            ident = f" {{ #{h.id} }}" if h.id and re.fullmatch(r"[A-Za-z_][\w.:-]*", h.id) else ""
-            anchor = "" if ident or not h.id else f'<span id="{html.escape(h.id)}"></span>'
-            parts.append(f"{'#' * level(h)} {anchor}{h.inline}{ident}")
-        else:
-            parts.append(block.html)
-    if cover:
-        parts.insert(0, '<div class="btis-cover">' + "\n".join(cover) + "</div>")
-    if notes:
-        parts.append(
-            '<div class="btis-footnotes" role="doc-endnotes">'
-            + "".join(conv.footnote_html(n) for n in sorted(set(notes)))
-            + "</div>"
-        )
-    first = blocks[0].section if blocks else 0
-    running = headers[first] if first < len(headers) else ""
-    front = f"---\ntitle: {json.dumps(page.title or title, ensure_ascii=False)}\n---\n\n"
+            if chapter is None and block.section == conv.cover:
+                cover.append(block.html)
+            elif h is None:
+                lines.append(block.html)
+            elif h is chapter:
+                lines.append(_heading_markdown(h, 2, part.slug))
+            else:
+                depth = 2 + h.outline - base
+                lines.append(_heading_markdown(h, min(6, depth if chapter is None else max(3, depth))))
+        if cover:
+            lines.insert(0, '<div class="btis-cover">' + "\n".join(cover) + "</div>")
+        if notes:
+            lines.append(
+                '<div class="btis-footnotes" role="doc-endnotes">'
+                + "".join(conv.footnote_html(n) for n in sorted(set(notes)))
+                + "</div>"
+            )
+        body += lines
+    running = next((headers[part.blocks[0].section] for part in parts[1:]
+                    if part.blocks[0].section < len(headers) and headers[part.blocks[0].section]), "")
+    front = f"---\ntitle: {json.dumps(title, ensure_ascii=False)}\n---\n\n"
     eyebrow = f'<p class="btis-running">{_escape_html(running)}</p>\n\n' if running else ""
-    return front + eyebrow + '<div class="btis" markdown>\n\n' + "\n\n".join(parts) + "\n\n</div>\n"
+    heading = f"# {_escape_markdown(title)} {{ #{slug} }}\n\n"
+    return front + eyebrow + heading + '<div class="btis" markdown>\n\n' + "\n\n".join(body) + "\n\n</div>\n"
 
 
 # --- check: the built site against the .docx ------------------------------------------------------

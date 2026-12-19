@@ -32,6 +32,7 @@ The RBT documentation lives in three repositories of the `ReleasableBasemapTiles
 - **Every page in a tab has the navigation on the left.** Guidance, Deploy RBT and Build Tiles look alike: their sections on the left, the page's own headings on the right. The feature guide hides the navigation on its home page, which is the front page of its own site, and the build takes that out. Only this site's home page, written here, hides the navigation, the headings and the path.
 - **Guidance has two sections.** The BTIS comes first, then Features. Features opens on the feature guide's home page and holds the feature table and the feature pages ("All features") and "Changes by version". The tab opens on its first page, the BTIS overview.
 - **The BTIS is shown word for word.** The requirement is that nothing in the documents is modified or removed. So the converter draws Word's own heading and list numbers (which are not in the text), keeps Word's spacing, and leaves out only print layout (page numbers, line numbers and page breaks). CI compares every word, footnote and picture of the built pages with the Word files. The one repair is to link addresses that a mail filter rewrote with a `Blocked` prefix; their visible text is unchanged.
+- **A volume is one page.** A reader scrolls through a whole volume as in Word, and the browser's find covers all of it. The navigation on the left lists the volume's chapters under it, and "On this page" on the right lists every heading. Each chapter and appendix has an anchor named as its page was (`#section-5`, `#appendix-a`): until December 2026 each was a page of its own, and those 43 addresses redirect to the anchors.
 - **EMF figures are rendered once and committed.** Browsers cannot show EMF or WMF, so each is shown as an SVG that LibreOffice made, committed to `documents/btis/rendered/`. CI needs no LibreOffice.
 - **Zensical is pinned.** `rbt.css`, `buttons.js`, `tab-line.js` and the feature guide's `guide.js` depend on the theme's markup and script.
 - **The look is the RBT brand, Lifted Tile** (draft 0.1, December 2026). Graphite does the work, and amber marks the one thing that is selected or primary.
@@ -66,7 +67,7 @@ Each source in `sources.toml` has a `kind` that maps to a function in `KINDS` (`
 
 `build_nav` places every selected entry under its source's mount, then checks that every page in every source's nav, and every document's, was placed. A selector that matches nothing (an entry renamed or removed upstream) also stops the build. The result is written into `zensical.toml` between the `# >>> nav` and `# <<< nav` marker lines.
 
-The BTIS is placed like a source. `[documents.btis]` lists the five Word files in `documents/btis/`, each with a `slug` (its folder, `volume-N`) and a nav `title`, plus the section `title`, the `mount`, and the `repo` and `ref` its Source lines point at. `build_documents` copies `documents/btis/index.md` (the overview) to `docs/btis/index.md`, converts each file into `docs/btis/<slug>/`, appends a Source line linking to the `.docx` on GitHub, and returns the nav (`documents_nav`), which is registered in `navs` and `mounts` like a source's. So the selector `"btis:Basemap Tile Interoperability Standard"` places it, and the every-page check covers it.
+The BTIS is placed like a source. `[documents.btis]` lists the five Word files in `documents/btis/`, each with a `slug` (its folder, `volume-N`) and a nav `title`, plus the section `title`, the `mount`, and the `repo` and `ref` its Source lines point at. `build_documents` copies `documents/btis/index.md` (the overview) to `docs/btis/index.md`, converts each file into one page, `docs/btis/<slug>/index.md`, appends a Source line linking to the `.docx` on GitHub, and returns the nav (`documents_nav`: the overview, then one entry per volume), which is registered in `navs` and `mounts` like a source's. So the selector `"btis:Basemap Tile Interoperability Standard"` places it, and the every-page check covers it.
 
 ### Per-page rewrites
 
@@ -81,22 +82,23 @@ The Markdown rewrites go through `_outside_code`, which skips fenced code blocks
 
 `scripts/docx_pages.py` reads a `.docx` with the standard library only (zipfile, ElementTree).
 
-- **Pages.** Section 0 is the cover when the document has a section break. The volume's front matter (cover, contents, lists of figures and tables, revision history) is its `index.md`. A chapter starts at a body heading numbered at the first level of its list, or titled "Appendix X", no deeper in the outline than the first chapter: `section-<n>.md`, `appendix-<x>.md`. A heading with nothing but its number (Vol 4 has one) is drawn as a paragraph, not a heading.
+- **The page.** A volume is one page, `index.md`, made of parts in order (`split_parts`): the front matter (cover, contents, lists of figures and tables, revision history), then each chapter and appendix. Section 0 is the cover when the document has a section break. A chapter starts at a body heading numbered at the first level of its list, or titled "Appendix X", no deeper in the outline than the first chapter. Its heading is an h2 whose anchor is `section-<n>` or `appendix-<x>`; Word's own id for it (`_Toc…`) is kept in a `<span id>` inside the heading. A chapter anchor that is already an id in the document stops the conversion with a `ConvertError`. The page's one h1 is the volume's title, and the theme leaves a leading h1 out of the page's contents, so the contents' first level is the front matter's headings and the chapters. Footnotes are written at the end of the part that holds them. A heading with nothing but its number (Vol 4 has one) is drawn as a paragraph, not a heading.
+- **The chapters on the left.** The theme writes the page's own contents (`partials/toc.html`) into the navigation under the active page (`partials/nav-item.html`) and hides it with `.md-nav--primary .md-nav__link[for=__toc] ~ .md-nav`. On a volume's page, found by `.md-main__inner:has(.md-content .btis)`, `rbt.css` shows it again at 76.25em and wider, where the navigation is a sidebar, with only its first level. The theme's script tracks every `[data-md-component=toc]`, so this copy marks the heading in view as the right column does, and `:has(.md-nav__link--active)` marks the chapter whose subsection is in view. A browser without `:has()` shows the right column only. On a narrow screen the theme's floating "On this page" button lists every heading.
 - **Numbers.** Word draws heading and list numbers; they are not in the text. `Numbering` keeps a counter per abstract list. A `startOverride` restarts the list at the first paragraph of that `num`. Levels above the one used that the list has not used yet count as used once. In Vols 3 to 5, "1.1 Purpose" uses the heading list's second level under an "Introduction" numbered by another list, and the next heading is "2 Scope", as Word and LibreOffice draw it. Labels go in `<span class="btis-label">`. They were checked against LibreOffice's own text export of all five volumes (`soffice --headless --convert-to txt`): 1160 labels, no difference.
 - **Spacing.** Each paragraph keeps Word's space before and after (`--btis-before`, `--btis-after`; none under `contextualSpacing`). A run of empty paragraphs is not written, but marks the next block `btis-gap`, a line's space. Page numbers, line numbers (Vols 2 to 5 print them in the margin) and page breaks are print layout and are not reproduced.
 - **Text Word draws itself.** Text boxes: only `mc:Choice` is read, never `mc:Fallback`, which repeats it. Fields: the saved result is shown, the instruction is not. Floating drawings in one paragraph are ordered by their vertical offset (`_stack_floats`): Figure 2's caption in Vols 1 and 2 is a text box anchored before the picture it stands under.
-- **Markdown.** Each page's body is `<div class="btis" markdown>`. Headings are Markdown (`# <span class="btis-label">6</span> Title { #_Toc… }`), so the theme's "on this page" and search see them; everything else is raw HTML, one block per line. Text in headings is written with every Markdown character as a numeric reference (`_escape_markdown`). Tabs are `&#9;`, because Markdown turns a literal tab into spaces. `.btis-p` has `white-space: pre-wrap`, so the spaces in Vol 3's JSON are kept.
-- **Links.** Internal links (`w:anchor`, and `REF` or `PAGEREF` with `\h`) are written as `@@a:<bookmark>@@` and resolved to `page/#bookmark` after the page split. A link to a bookmark the document does not have is kept as text with no `href`, and printed. External addresses with a mail filter's `Blocked` or `BLOCKED` prefix are repaired (`repair_url`), and `convert()` returns the repairs.
+- **Markdown.** The running header and the title come first, then the whole body in one `<div class="btis" markdown>`. Headings are Markdown (`## <span class="btis-label">6</span> Title { #section-6 }`, `### … { #_Toc… }`), so the theme's "on this page" and search see them; everything else is raw HTML, one block per line. Text in headings is written with every Markdown character as a numeric reference (`_escape_markdown`). Tabs are `&#9;`, because Markdown turns a literal tab into spaces. `.btis-p` has `white-space: pre-wrap`, so the spaces in Vol 3's JSON are kept.
+- **Links.** Internal links (`w:anchor`, and `REF` or `PAGEREF` with `\h`) are written as `@@a:<bookmark>@@` and resolved to `#bookmark` on the same page. A link to a bookmark the document does not have is kept as text with no `href`, and printed. External addresses with a mail filter's `Blocked` or `BLOCKED` prefix are repaired (`repair_url`), and `convert()` returns the repairs.
 - **Pictures.** Copied from `word/media/` to `docs/btis/<slug>/media/`. An EMF or WMF is shown as `documents/btis/rendered/<sha256 of the EMF>.svg`. A new EMF with no rendering stops the build with a `ConvertError` (an `AssembleError` in `build`), unless `soffice` is installed, when it is rendered. Pictures in tables and on the cover get `off-glb`, so the lightbox leaves them alone.
 - **Colours.** Black, auto and the documents' near-black greys take the theme's text colour. Word's link blues take the link colour (`.btis-c-link`, Amber Text on light). Highlights keep Word's colours with graphite text in both schemes, because the text names them ("highlighted in green").
 - **Look.** The `BTIS documents` section at the end of `rbt.css`. Indents come in as `--btis-left` and `--btis-hang`, capped at 30vw so a deep indent does not overrun a phone. Tables keep Word's column widths (`table-layout: fixed`) with a 32rem minimum, narrower than the page on a desktop, and scroll sideways inside `.btis-table`.
 
 ### The checks
 
-- **pytest** (`tests/`) covers only the pure functions (nav building, TOML writing, slugging, link rewriting, the navigation rewrite, the link checker) and `_download`'s retries, with `urlopen` replaced and the sleep passed in, plus `docx_pages.py` on small Word files each test writes into `tmp_path` (numbering, page split, escaping, tables, text boxes, fields, link repair, footnotes and the fidelity check's two readers). No test touches the network or waits. `fetch`, `render` and `build` are exercised by the workflow.
+- **pytest** (`tests/`) covers only the pure functions (nav building, TOML writing, slugging, link rewriting, the navigation rewrite, the link checker) and `_download`'s retries, with `urlopen` replaced and the sleep passed in, plus `docx_pages.py` on small Word files each test writes into `tmp_path` (numbering, the chapters and their anchors, escaping, tables, text boxes, fields, link repair, footnotes and the fidelity check's two readers). No test touches the network or waits. `fetch`, `render` and `build` are exercised by the workflow.
 - **`zensical build --clean --strict`** fails on a broken Markdown link or a missing page.
 - **`check_links.py`** reads the built HTML in `site/`, not Markdown, and resolves absolute links against the path in `site_url` (`/`). It covers what Zensical's own check does not: raw HTML links, and anchors in pages copied from the sources.
-- **`docx_pages.py check [site]`** is the fidelity check. `docx_words` reads each `.docx` without the converter (skipping `mc:Fallback`, deleted text, field instructions and hidden runs). `_PageWords` reads the text inside `div.btis` of the volume's built pages in nav order, leaving out `.btis-label` and the theme's permalinks. Body words, footnote words and picture checksums must match exactly.
+- **`docx_pages.py check [site]`** is the fidelity check. `docx_words` reads each `.docx` without the converter (skipping `mc:Fallback`, deleted text, field instructions and hidden runs). `_PageWords` reads the text inside `div.btis` of the volume's built page, leaving out `.btis-label` and the theme's permalinks. Body words, footnote words and picture checksums must match exactly.
 - **`check_tabs.mjs`** checks the tab sets in pages in a browser (see [The line under a tab](#the-line-under-a-tab)). It uses the Playwright and Chromium installed for the feature guide's renderer (`.sources/RBT-Public/feature-guide/node_modules`), so it adds no dependency here.
 
 `hero-map.js` and `buttons.js` have no automated test.
@@ -162,16 +164,17 @@ The NSG Basemap Tile Interoperability Standard, NGA.STND.0081.
 _Avoid_: "the spec" (the feature guide's DPS are specifications too)
 
 **Volume**:
-One of the five BTIS documents, at `/btis/volume-N/`: 1 Basemap Tile Package, 2 Basemap Tile Service, 3 Topographic Style Maps, 4 The Overlay Style, 5 Dark Style Maps.
+One of the five BTIS documents, one page at `/btis/volume-N/`: 1 Basemap Tile Package, 2 Basemap Tile Service, 3 Topographic Style Maps, 4 The Overlay Style, 5 Dark Style Maps.
 
-**Chapter page**:
-A page of a volume made from one chapter or appendix: `section-<n>.md`, `appendix-<x>.md`.
+**Chapter**:
+A chapter or appendix of a volume: a part of its page, with an anchor (`#section-<n>`, `#appendix-<x>`) and an entry in the navigation on the left.
+_Avoid_: "chapter page" (each was a page until December 2026; their addresses now redirect to the anchors)
 
 **Label**:
 A heading or list number that Word draws and the converter reproduces, in `span.btis-label`. Not part of the document's text, so the fidelity check leaves it out.
 
 **Fidelity check**:
-`docx_pages.py check`: every word, footnote and picture of a volume's built pages against its Word file.
+`docx_pages.py check`: every word, footnote and picture of a volume's built page against its Word file.
 
 **Rendering**:
 An SVG in `documents/btis/rendered/`, made by LibreOffice from an EMF figure and named by the EMF's sha256.
@@ -239,7 +242,7 @@ The RBT brand: its colours, type, corners and mark.
 - Each **Source** has one **Kind** and one **Mount**. Its `mkdocs.yml` nav lists its pages and their order.
 - Each **Tab** places entries of the sources' and documents' navs by **Selector**, directly or inside a **Group**. Together the tabs must place every page.
 - A page's address is its **Mount** plus its path in its **Source**. **Tabs** and **Groups** add nothing to it, and moving a page between them changes no address.
-- Each **Volume** is one Word file, made into one front matter page (`index.md`) and one **Chapter page** per chapter and appendix. The **Fidelity check** compares them.
+- Each **Volume** is one Word file, made into one page (`index.md`): its front matter, then one **Chapter** per chapter and appendix. The **Fidelity check** compares them.
 - The **Feature guide** is one **Source**, shown as the Features **Group** of the Guidance **Tab**. Its **Version menu** shows only on its own pages.
 - Each style on the home page is a radio input, a **Still image** and a label with no script; a button with the script; and a style of the **Live map** after "Explore the map".
 - Each **Switch** gets one **Press button** from `buttons.js`.
@@ -256,8 +259,8 @@ The RBT brand: its colours, type, corners and mark.
 
 - "tab" is used for the site's **Tabs** (Home, Guidance, ...) and for the **Tab sets** inside pages. `tab-line.js`, `check_tabs.mjs` and the "tabs in a page" in `buttons.js` are about tab sets.
 - "source" is used for a **Source** repository, the **Source line** under a page, `.sources/` (where sources are fetched), and a page's Markdown.
-- "front matter" is used for a volume's front matter (cover, contents, lists of figures and tables, revision history: its `index.md`) and for a Markdown page's YAML header (`hide`, `title`), which `show_navigation` edits.
-- "section" is used for a section of the navigation, a Word section (section 0 is the cover), and a volume's chapter pages (`section-<n>.md`).
+- "front matter" is used for a volume's front matter (cover, contents, lists of figures and tables, revision history: the start of its page) and for a Markdown page's YAML header (`hide`, `title`), which `show_navigation` edits.
+- "section" is used for a section of the navigation, a Word section (section 0 is the cover), and a volume's chapters (`#section-<n>`).
 - "render" is used for `assemble.py render` (the feature guide's map images and pages), a **Rendering** of an EMF figure, the tile server's static render (a **Still image**), and MapLibre drawing the **Live map**.
 - "feature" is used for a map feature (a **Feature page**), Guidance › Features, and `theme.features` in `zensical.toml` (`navigation.tabs`, `content.tabs.link`, ...).
 - "guide" is used for the **Feature guide**, its `guide.css` and `guide.js`, the Guidance tab, and rbt-local's install guides.

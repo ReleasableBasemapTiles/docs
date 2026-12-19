@@ -153,9 +153,12 @@ To publish a new version of a volume:
    `assemble.py build` renders it into `documents/btis/rendered/` itself;
    commit the new `.svg`.
 
-Each volume's first page holds its cover, contents, lists of figures and
-tables, and revision history. Each numbered chapter and each appendix gets a
-page of its own. Word draws some text itself, and the pages write it out:
+Each volume is one page: its cover, contents, lists of figures and tables, and
+revision history, then each numbered chapter and each appendix. The navigation
+on the left lists the chapters, and the old address of each chapter's page
+(`/btis/volume-3/section-6/`) redirects to its place on the volume's page
+(`/btis/volume-3/#section-6`). Word draws some text itself, and the pages write
+it out:
 heading and list numbers, the words in text boxes, and the saved results of
 fields (cross-references, figure numbers, the contents). What Word adds only
 for print is left out: page numbers in footers, line numbers in the margin, and

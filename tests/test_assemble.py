@@ -177,14 +177,13 @@ def test_the_documents_are_placed_under_the_guidance_tab():
     config = tomllib.loads((Path(__file__).resolve().parents[1] / "sources.toml").read_text(encoding="utf-8"))
     guidance = next(tab for tab in config["tabs"] if tab["title"] == "Guidance")
     doc = config["documents"]["btis"]
-    volume = ["index.md", {"1 Purpose": "section-1.md"}, {"Appendix A – Samples": "appendix-a.md"}]
     navs = {
         "feature-guide": [
             {"Home": "index.md"},
             {"Features": ["features/index.md"]},
             {"Changes by version": "changes.md"},
         ],
-        "btis": assemble.documents_nav(doc, [volume] * len(doc["files"])),
+        "btis": assemble.documents_nav(doc),
     }
     mounts = {"feature-guide": "feature-guide", "btis": doc["mount"]}
     (tab,) = assemble.build_nav([guidance], navs, mounts)
@@ -198,14 +197,9 @@ def test_the_documents_are_placed_under_the_guidance_tab():
     }
     section = standard[doc["title"]]
     assert section[0] == "btis/index.md"
-    assert section[1] == {
-        doc["files"][0]["title"]: [
-            "btis/volume-1/index.md",
-            {"1 Purpose": "btis/volume-1/section-1.md"},
-            {"Appendix A – Samples": "btis/volume-1/appendix-a.md"},
-        ]
-    }
-    assert [next(iter(entry)) for entry in section[1:]] == [f["title"] for f in doc["files"]]
+    # Each volume is one page, so the theme lists its chapters under it.
+    assert section[1:] == [{f["title"]: f"btis/{f['slug']}/index.md"} for f in doc["files"]]
+    assert section[1] == {doc["files"][0]["title"]: "btis/volume-1/index.md"}
 
 
 def test_external_links_in_a_source_nav_are_kept_and_need_no_placing():

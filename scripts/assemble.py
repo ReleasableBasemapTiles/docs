@@ -503,9 +503,8 @@ SKIP_DIRS = {"_hooks", "__pycache__"}
 def build_documents(name: str, doc: dict) -> list:
     """Turn one [documents] table's Word files into pages under docs/<mount>/.
 
-    Returns their navigation, as a source's mkdocs.yml would give it: one
-    section titled `title`, opening on the folder's index.md, with a section
-    for each file holding its front matter and then its chapters.
+    Each file becomes one page, docs/<mount>/<slug>/index.md. Returns their
+    navigation, as a source's mkdocs.yml would give it (see documents_nav).
     """
     folder = ROOT / doc["folder"]
     dest = DOCS_DIR / doc["mount"]
@@ -516,7 +515,6 @@ def build_documents(name: str, doc: dict) -> list:
     dest.mkdir(parents=True)
     shutil.copyfile(overview, dest / "index.md")
     origins = {"index.md": f"{doc['folder']}/index.md"}
-    navs: list[list] = []
     for volume in doc["files"]:
         path = folder / volume["file"]
         if not path.is_file():
@@ -524,29 +522,32 @@ def build_documents(name: str, doc: dict) -> list:
                 f"{path.relative_to(ROOT)} is missing. Add it, or change its entry in [documents.{name}] in sources.toml"
             )
         try:
-            nav, repaired = docx_pages.convert(
+            _, repaired = docx_pages.convert(
                 path, dest / volume["slug"], title=volume["title"], rendered=folder / "rendered"
             )
         except docx_pages.ConvertError as error:
             raise AssembleError(str(error)) from error
         if repaired:
             print(f"{volume['file']}: {len(repaired)} link addresses written with a mail filter's prefix were repaired")
-        for page in _pages(nav):
-            origins[f"{volume['slug']}/{page}"] = f"{doc['folder']}/{volume['file']}"
-        navs.append(nav)
+        origins[f"{volume['slug']}/index.md"] = f"{doc['folder']}/{volume['file']}"
     for page, origin in origins.items():
         path = dest / page
         text = path.read_text(encoding="utf-8")
         line = source_line(doc["repo"], doc["ref"], origin)
         path.write_text(f"{text.rstrip()}\n\n{line}\n", encoding="utf-8")
-    return documents_nav(doc, navs)
+    return documents_nav(doc)
 
 
-def documents_nav(doc: dict, navs: list[list]) -> list:
-    """The navigation of a [documents] table, given each file's own navigation."""
+def documents_nav(doc: dict) -> list:
+    """The navigation of a [documents] table: one section titled `title`,
+    opening on the folder's index.md, with a page for each file.
+
+    Each file is a page, not a section, so the theme lists its chapters under
+    it in the navigation, from the page's own headings.
+    """
     entries: list = ["index.md"]
-    for volume, nav in zip(doc["files"], navs, strict=True):
-        entries.append({volume["title"]: [_mounted(entry, volume["slug"]) for entry in nav]})
+    for volume in doc["files"]:
+        entries.append({volume["title"]: f"{volume['slug']}/index.md"})
     return [{doc["title"]: entries}]
 
 

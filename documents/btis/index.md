@@ -6,9 +6,11 @@ title: Basemap Tile Interoperability Standard
 
 The National System for Geospatial-Intelligence (NSG) Basemap Tile
 Interoperability Standard, NGA.STND.0081, comes in five volumes. Each is shown
-here as its Word document has it: the cover, contents and revision history on
-the volume's first page, then a page for each chapter and appendix. The
-"Source" link under each page leads to the Word document it was made from.
+here on one page, as its Word document has it: the cover, contents and
+revision history, then each chapter and appendix. The navigation on the left
+lists a volume's chapters, and "On this page" lists every heading. The
+"Source" link at the end of each volume leads to the Word document it was made
+from.
 
 | Volume | Identifier | Version | Date | What it covers, in the volumes' own words |
 |---|---|---|---|---|

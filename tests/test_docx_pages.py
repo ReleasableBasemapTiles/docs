@@ -87,9 +87,13 @@ def make_docx(tmp_path: Path, body: str, *, rels: str = "", footnotes: str | Non
 
 def convert(tmp_path: Path, body: str, **kwargs) -> tuple[list, list, dict[str, str]]:
     out = tmp_path / "out"
-    nav, repaired = docx_pages.convert(make_docx(tmp_path, body, **kwargs), out, title="Doc")
+    chapters, repaired = docx_pages.convert(make_docx(tmp_path, body, **kwargs), out, title="Doc")
     pages = {f.name: f.read_text(encoding="utf-8") for f in out.glob("*.md")}
-    return nav, repaired, pages
+    return chapters, repaired, pages
+
+
+def headings(page: str) -> list[str]:
+    return [line for line in page.splitlines() if line.startswith("#")]
 
 
 # --- numbering ---------------------------------------------------------------------------
@@ -138,7 +142,7 @@ def test_format_number(n, fmt, text):
     assert docx_pages.format_number(n, fmt) == text
 
 
-# --- pages ---------------------------------------------------------------------------------
+# --- the page --------------------------------------------------------------------------------
 
 
 def document(*chapters: str) -> str:
@@ -146,7 +150,7 @@ def document(*chapters: str) -> str:
     return p("Cover title") + SECTION_BREAK + p("Revision History") + "".join(chapters)
 
 
-def test_front_matter_then_a_page_per_chapter_and_appendix(tmp_path):
+def test_one_page_holds_the_front_matter_then_each_chapter_and_appendix(tmp_path):
     body = document(
         p("Introduction", style="Heading1"),
         p("Purpose", style="Heading2"),
@@ -154,35 +158,51 @@ def test_front_matter_then_a_page_per_chapter_and_appendix(tmp_path):
         p("Scope", style="Heading1"),
         p("Appendix A \u2013 Samples", style="Appendix"),
     )
-    nav, _, pages = convert(tmp_path, body)
-    assert nav == [
-        "index.md",
-        {"1 Introduction": "section-1.md"},
-        {"2 Scope": "section-2.md"},
-        {"Appendix A \u2013 Samples": "appendix-a.md"},
+    chapters, _, pages = convert(tmp_path, body)
+    assert list(pages) == ["index.md"]
+    assert chapters == [("section-1", "1 Introduction"), ("section-2", "2 Scope"), ("appendix-a", "Appendix A \u2013 Samples")]
+    page = pages["index.md"]
+    assert 'class="btis-cover"' in page
+    assert page.index("Cover title") < page.index("Revision History") < page.index("Introduction")
+    # One h1, the document's title; the chapters are h2 with their anchors as ids.
+    assert headings(page) == [
+        "# Doc { #out }",
+        '## <span class="btis-label">1</span> Introduction { #section-1 }',
+        '### <span class="btis-label">1.1</span> Purpose',
+        '## <span class="btis-label">2</span> Scope { #section-2 }',
+        "## Appendix A \u2013 Samples { #appendix-a }",
     ]
-    assert "Cover title" in pages["index.md"]
-    assert 'class="btis-cover"' in pages["index.md"]
-    assert '# <span class="btis-label">1</span> Introduction' in pages["section-1.md"]
-    assert '## <span class="btis-label">1.1</span> Purpose' in pages["section-1.md"]
 
 
-def test_a_heading_with_only_its_number_is_a_paragraph_and_starts_no_page(tmp_path):
+def test_a_chapters_anchor_is_its_id_and_words_own_id_is_kept_beside_it(tmp_path):
+    bookmark = '<w:bookmarkStart w:id="1" w:name="_Toc1"/><w:bookmarkEnd w:id="1"/>'
+    _, _, pages = convert(tmp_path, document(p("Introduction", style="Heading1", runs=bookmark)))
+    assert '## <span id="_Toc1"></span><span class="btis-label">1</span> Introduction { #section-1 }' in pages["index.md"]
+
+
+def test_a_chapter_anchor_the_document_uses_already_stops_the_conversion(tmp_path):
+    bookmark = '<w:bookmarkStart w:id="1" w:name="section-1"/><w:bookmarkEnd w:id="1"/>'
+    body = document(p("Lead", runs=bookmark), p("Introduction", style="Heading1"))
+    with pytest.raises(docx_pages.ConvertError, match="section-1"):
+        convert(tmp_path, body)
+
+
+def test_a_heading_with_only_its_number_is_a_paragraph_and_starts_no_chapter(tmp_path):
     body = document(p(style="Heading1"), p("Introduction", style="Heading1"))
-    nav, _, pages = convert(tmp_path, body)
-    assert nav == ["index.md", {"2 Introduction": "section-2.md"}]
+    chapters, _, pages = convert(tmp_path, body)
+    assert chapters == [("section-2", "2 Introduction")]
     assert '<span class="btis-label">1</span>' in pages["index.md"]
 
 
 def test_a_document_of_one_section_has_no_cover(tmp_path):
-    nav, _, pages = convert(tmp_path, p("Lead.") + p("Introduction", style="Heading1"))
-    assert nav == ["index.md", {"1 Introduction": "section-1.md"}]
+    chapters, _, pages = convert(tmp_path, p("Lead.") + p("Introduction", style="Heading1"))
+    assert chapters == [("section-1", "1 Introduction")]
     assert "btis-cover" not in pages["index.md"]
 
 
 def test_markdown_characters_in_a_heading_are_written_as_references(tmp_path):
     _, _, pages = convert(tmp_path, document(p("Use *stars* and [brackets]_", style="Heading1")))
-    heading = next(line for line in pages["section-1.md"].splitlines() if line.startswith("# "))
+    heading = next(line for line in pages["index.md"].splitlines() if line.startswith("## "))
     assert "*" not in heading and "[" not in heading and "_" not in heading
     assert "&#42;stars&#42;" in heading
 
@@ -280,7 +300,7 @@ def test_repair_url_leaves_other_addresses_alone():
     assert docx_pages.repair_url("Blocked") == "Blocked"
 
 
-def test_a_cross_reference_links_to_the_page_its_target_is_on(tmp_path):
+def test_a_cross_reference_links_to_its_target_on_the_page(tmp_path):
     body = document(
         p("Introduction", style="Heading1"),
         p("See ", runs=field("REF _Ref1 \\h", "Figure 2")),
@@ -289,10 +309,11 @@ def test_a_cross_reference_links_to_the_page_its_target_is_on(tmp_path):
         p("See ", runs=field("REF _Nowhere \\h", "Table 9")),
     )
     _, _, pages = convert(tmp_path, body)
-    assert '<a href="section-2.md#_Ref1">Figure 2</a>' in pages["section-1.md"]
-    assert 'id="_Ref1"' in pages["section-2.md"]
+    page = pages["index.md"]
+    assert '<a href="#_Ref1">Figure 2</a>' in page
+    assert 'id="_Ref1"' in page
     # A reference to a bookmark the document does not have is kept as text.
-    assert "Table 9" in pages["section-2.md"] and "_Nowhere" not in pages["section-2.md"]
+    assert "Table 9" in page and "_Nowhere" not in page
 
 
 def test_footnotes_keep_their_numbers_and_link_both_ways(tmp_path):
@@ -300,9 +321,15 @@ def test_footnotes_keep_their_numbers_and_link_both_ways(tmp_path):
         '<w:footnote w:type="separator" w:id="-1"><w:p/></w:footnote>'
         '<w:footnote w:id="5"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> A source.</w:t></w:r></w:p></w:footnote>'
     )
-    body = document(p("Introduction", style="Heading1"), p("Claim", runs='<w:r><w:footnoteReference w:id="5"/></w:r>'))
+    body = document(
+        p("Introduction", style="Heading1"),
+        p("Claim", runs='<w:r><w:footnoteReference w:id="5"/></w:r>'),
+        p("Scope", style="Heading1"),
+    )
     _, _, pages = convert(tmp_path, body, footnotes=notes)
-    page = pages["section-1.md"]
+    page = pages["index.md"]
+    # The footnotes of a chapter follow it, before the next chapter starts.
+    assert page.index("Claim") < page.index("btis-footnotes") < page.index("Scope")
     assert 'href="#fn-1">1</a>' in page
     assert 'id="fn-1"' in page and 'href="#fnref-1"' in page
     assert "A source." in page

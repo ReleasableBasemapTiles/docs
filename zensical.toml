@@ -59,64 +59,11 @@ nav = [
   { "Guidance" = [
     { "Basemap Tile Interoperability Standard" = [
       "btis/index.md",
-      { "Volume 1: Basemap Tile Package" = [
-        "btis/volume-1/index.md",
-        { "1 Purpose" = "btis/volume-1/section-1.md" },
-        { "2 Conformance" = "btis/volume-1/section-2.md" },
-        { "3 References" = "btis/volume-1/section-3.md" },
-        { "4 Terms, Definitions and Acronyms" = "btis/volume-1/section-4.md" },
-        { "5 Interoperability Specification" = "btis/volume-1/section-5.md" },
-        { "Appendix A – NSG BTP Metadata Table Samples" = "btis/volume-1/appendix-a.md" },
-        { "Appendix B – NSG vector tile BTP Metadata “json” row content" = "btis/volume-1/appendix-b.md" },
-      ] },
-      { "Volume 2: Basemap Tile Service" = [
-        "btis/volume-2/index.md",
-        { "1 Purpose" = "btis/volume-2/section-1.md" },
-        { "2 Conformance" = "btis/volume-2/section-2.md" },
-        { "3 References" = "btis/volume-2/section-3.md" },
-        { "4 Terms, Definitions and Acronyms" = "btis/volume-2/section-4.md" },
-        { "5 Interoperability Specification" = "btis/volume-2/section-5.md" },
-        { "Appendix A – NSG BTS Metadata Samples" = "btis/volume-2/appendix-a.md" },
-      ] },
-      { "Volume 3: Topographic Style Maps" = [
-        "btis/volume-3/index.md",
-        { "1. Introduction" = "btis/volume-3/section-1.md" },
-        { "2 Scope" = "btis/volume-3/section-2.md" },
-        { "3 Conformance" = "btis/volume-3/section-3.md" },
-        { "4 References" = "btis/volume-3/section-4.md" },
-        { "5 Terms, Definitions and Acronyms-" = "btis/volume-3/section-5.md" },
-        { "6 NSG BTIS Dynamic Styling for Digital Mapping" = "btis/volume-3/section-6.md" },
-        { "7 Preparing Data, Styles, Sprites, and Fonts for use" = "btis/volume-3/section-7.md" },
-        { "Appendix A –Feature Render Order, Name, when Visible, and Rendering Guidance" = "btis/volume-3/appendix-a.md" },
-        { "Appendix B –Style.json features / Sprite.json labels / sprite.png file feature alignment" = "btis/volume-3/appendix-b.md" },
-        { "Appendix C – GitHub URL links to the current versions of Sprite and Style files used for the Releasable Basemap Tiles Map Topographic style" = "btis/volume-3/appendix-c.md" },
-      ] },
-      { "Volume 4: The Overlay Style" = [
-        "btis/volume-4/index.md",
-        { "1. Introduction" = "btis/volume-4/section-1.md" },
-        { "2 Scope" = "btis/volume-4/section-2.md" },
-        { "3 Conformance" = "btis/volume-4/section-3.md" },
-        { "4 References" = "btis/volume-4/section-4.md" },
-        { "5 Terms, Definitions and Acronyms-" = "btis/volume-4/section-5.md" },
-        { "6 NSG BTIS Dynamic Styling for Digital Mapping: Overlay Style" = "btis/volume-4/section-6.md" },
-        { "7 Preparing Data, Styles, Sprites, and Fonts for use" = "btis/volume-4/section-7.md" },
-        { "Appendix A –Feature Render Order, Name, when Visible, and Rendering Guidance" = "btis/volume-4/appendix-a.md" },
-        { "Appendix B –Style.json features / Sprite.json labels / sprite.png file feature alignment" = "btis/volume-4/appendix-b.md" },
-        { "Appendix C – GitHub URL links to the current versions of Sprite and Style files used for the Releasable Basemap Tiles Map Overlay style" = "btis/volume-4/appendix-c.md" },
-      ] },
-      { "Volume 5: Dark Style Maps" = [
-        "btis/volume-5/index.md",
-        { "1. Introduction" = "btis/volume-5/section-1.md" },
-        { "2 Scope" = "btis/volume-5/section-2.md" },
-        { "3 Conformance" = "btis/volume-5/section-3.md" },
-        { "4 References" = "btis/volume-5/section-4.md" },
-        { "5 Terms, Definitions and Acronyms" = "btis/volume-5/section-5.md" },
-        { "6 NSG BTIS Dynamic Basemap Styles in Digital Mapping: Dark Style Maps" = "btis/volume-5/section-6.md" },
-        { "7 Preparing Data, Styles, Sprites, and Fonts for use" = "btis/volume-5/section-7.md" },
-        { "Appendix A –Feature Render Order, Name, when Visible, and Rendering Guidance" = "btis/volume-5/appendix-a.md" },
-        { "Appendix B –Style.json features / Sprite.json labels / sprite.png file feature alignment" = "btis/volume-5/appendix-b.md" },
-        { "Appendix C – GitHub URL links to the current versions of Sprite and Style files used for the Releasable Basemap Tiles Dark (RBT-DARK) style" = "btis/volume-5/appendix-c.md" },
-      ] },
+      { "Volume 1: Basemap Tile Package" = "btis/volume-1/index.md" },
+      { "Volume 2: Basemap Tile Service" = "btis/volume-2/index.md" },
+      { "Volume 3: Topographic Style Maps" = "btis/volume-3/index.md" },
+      { "Volume 4: The Overlay Style" = "btis/volume-4/index.md" },
+      { "Volume 5: Dark Style Maps" = "btis/volume-5/index.md" },
     ] },
     { "Features" = [
       "feature-guide/index.md",
@@ -387,6 +334,54 @@ skip_classes = ["thumb"]
 "rbt-local/advanced-deployment.md" = "rbt-local/advanced/without-nginx.md"
 "rbt-local/deployment-4087.md" = "rbt-local/advanced/epsg-4087.md"
 "rbt-local/deployment-pmtiles-s3.md" = "rbt-local/advanced/pmtiles-s3.md"
+
+# Each BTIS volume was a page of front matter and a page for each chapter and
+# appendix. Each is now one page, with an anchor for each chapter named as its
+# page was (#section-5, #appendix-a). The list is complete: a volume has no
+# chapter pages to add.
+"btis/volume-1/section-1.md" = "btis/volume-1/index.md#section-1"
+"btis/volume-1/section-2.md" = "btis/volume-1/index.md#section-2"
+"btis/volume-1/section-3.md" = "btis/volume-1/index.md#section-3"
+"btis/volume-1/section-4.md" = "btis/volume-1/index.md#section-4"
+"btis/volume-1/section-5.md" = "btis/volume-1/index.md#section-5"
+"btis/volume-1/appendix-a.md" = "btis/volume-1/index.md#appendix-a"
+"btis/volume-1/appendix-b.md" = "btis/volume-1/index.md#appendix-b"
+"btis/volume-2/section-1.md" = "btis/volume-2/index.md#section-1"
+"btis/volume-2/section-2.md" = "btis/volume-2/index.md#section-2"
+"btis/volume-2/section-3.md" = "btis/volume-2/index.md#section-3"
+"btis/volume-2/section-4.md" = "btis/volume-2/index.md#section-4"
+"btis/volume-2/section-5.md" = "btis/volume-2/index.md#section-5"
+"btis/volume-2/appendix-a.md" = "btis/volume-2/index.md#appendix-a"
+"btis/volume-3/section-1.md" = "btis/volume-3/index.md#section-1"
+"btis/volume-3/section-2.md" = "btis/volume-3/index.md#section-2"
+"btis/volume-3/section-3.md" = "btis/volume-3/index.md#section-3"
+"btis/volume-3/section-4.md" = "btis/volume-3/index.md#section-4"
+"btis/volume-3/section-5.md" = "btis/volume-3/index.md#section-5"
+"btis/volume-3/section-6.md" = "btis/volume-3/index.md#section-6"
+"btis/volume-3/section-7.md" = "btis/volume-3/index.md#section-7"
+"btis/volume-3/appendix-a.md" = "btis/volume-3/index.md#appendix-a"
+"btis/volume-3/appendix-b.md" = "btis/volume-3/index.md#appendix-b"
+"btis/volume-3/appendix-c.md" = "btis/volume-3/index.md#appendix-c"
+"btis/volume-4/section-1.md" = "btis/volume-4/index.md#section-1"
+"btis/volume-4/section-2.md" = "btis/volume-4/index.md#section-2"
+"btis/volume-4/section-3.md" = "btis/volume-4/index.md#section-3"
+"btis/volume-4/section-4.md" = "btis/volume-4/index.md#section-4"
+"btis/volume-4/section-5.md" = "btis/volume-4/index.md#section-5"
+"btis/volume-4/section-6.md" = "btis/volume-4/index.md#section-6"
+"btis/volume-4/section-7.md" = "btis/volume-4/index.md#section-7"
+"btis/volume-4/appendix-a.md" = "btis/volume-4/index.md#appendix-a"
+"btis/volume-4/appendix-b.md" = "btis/volume-4/index.md#appendix-b"
+"btis/volume-4/appendix-c.md" = "btis/volume-4/index.md#appendix-c"
+"btis/volume-5/section-1.md" = "btis/volume-5/index.md#section-1"
+"btis/volume-5/section-2.md" = "btis/volume-5/index.md#section-2"
+"btis/volume-5/section-3.md" = "btis/volume-5/index.md#section-3"
+"btis/volume-5/section-4.md" = "btis/volume-5/index.md#section-4"
+"btis/volume-5/section-5.md" = "btis/volume-5/index.md#section-5"
+"btis/volume-5/section-6.md" = "btis/volume-5/index.md#section-6"
+"btis/volume-5/section-7.md" = "btis/volume-5/index.md#section-7"
+"btis/volume-5/appendix-a.md" = "btis/volume-5/index.md#appendix-a"
+"btis/volume-5/appendix-b.md" = "btis/volume-5/index.md#appendix-b"
+"btis/volume-5/appendix-c.md" = "btis/volume-5/index.md#appendix-c"
 
 # The extensions the three sources' pages are written for.
 [project.markdown_extensions]
