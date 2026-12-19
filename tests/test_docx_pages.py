@@ -342,6 +342,222 @@ def test_floating_drawings_stand_in_their_order_on_the_page():
     assert [s.value for s in docx_pages._stack_floats([caption, text, picture])] == ["picture", "words", "caption"]
 
 
+# --- JSON and XML ------------------------------------------------------------------------------
+
+
+def drawn(paragraphs: list[str]) -> tuple[str, int, list[str]] | None:
+    """The code `paragraphs` start with: its language, how many of them it
+    takes, and its lines as the page draws them, two spaces to a level."""
+    code = docx_pages.read_code(paragraphs)
+    if code is None:
+        return None
+    return code.lang, code.count, ["  " * line.depth + code.text[line.start : line.end] for line in code.lines]
+
+
+def test_json_on_one_line_is_set_out_a_member_to_a_line():
+    assert drawn(['{"a":1,"b":{"c":[true,null],"d":{}},"e":[]}', "After."]) == (
+        "json",
+        1,
+        [
+            "{",
+            '  "a":1,',
+            '  "b":{',
+            '    "c":[',
+            "      true,",
+            "      null",
+            "    ],",
+            '    "d":{}',
+            "  },",
+            '  "e":[]',
+            "}",
+        ],
+    )
+
+
+def test_json_written_on_lines_keeps_them_and_is_indented_by_depth():
+    # As Vol 3 has it: an excerpt whose first line lost its indent.
+    paragraphs = [
+        "{",
+        '      "id": "x",',
+        '      "filter": [',
+        '        "all", ["get", "class"]',
+        "      ]",
+        "    } ",
+        "The following figure shows it.",
+    ]
+    assert drawn(paragraphs) == (
+        "json",
+        6,
+        ["{", '  "id": "x",', '  "filter": [', '    "all", ["get", "class"]', "  ]", "}"],
+    )
+
+
+def test_xml_lines_are_indented_by_depth():
+    # As Vol 2 has it: a line to a paragraph, none of them indented.
+    paragraphs = [
+        '<Capabilities xmlns:ows="http://www.opengis.net/ows/1.1">',
+        "<!--  Service Identification  -->",
+        "<ows:ServiceIdentification>",
+        "<ows:Title>TileServer GL</ows:Title>",
+        "</ows:ServiceIdentification>",
+        '<ResourceURL\xa0format="image/png"\xa0template="https://example.org/{TileMatrix}.png"/>',
+        "</Capabilities>",
+        "The sample below is another.",
+    ]
+    assert drawn(paragraphs) == (
+        "xml",
+        7,
+        [
+            '<Capabilities xmlns:ows="http://www.opengis.net/ows/1.1">',
+            "  <!--  Service Identification  -->",
+            "  <ows:ServiceIdentification>",
+            "    <ows:Title>TileServer GL</ows:Title>",
+            "  </ows:ServiceIdentification>",
+            '  <ResourceURL\xa0format="image/png"\xa0template="https://example.org/{TileMatrix}.png"/>',
+            "</Capabilities>",
+        ],
+    )
+
+
+def test_xml_on_one_line_is_set_out_an_element_to_a_line():
+    assert drawn(['<?xml version="1.0"?><a><b>text</b><c/><!-- note --><d><e></e></d>tail</a>']) == (
+        "xml",
+        1,
+        [
+            '<?xml version="1.0"?>',
+            "<a>",
+            "  <b>text</b>",
+            "  <c/>",
+            "  <!-- note -->",
+            "  <d>",
+            "    <e></e>",
+            "  </d>",
+            "  tail",
+            "</a>",
+        ],
+    )
+
+
+def test_a_tag_and_its_text_continued_on_other_lines_stand_under_their_start():
+    paragraphs = ["<a", 'x="1"', 'y="2">', "words", "and more", "</a>"]
+    assert drawn(paragraphs) == ("xml", 6, ["<a", '  x="1"', '  y="2">', "  words", "  and more", "</a>"])
+
+
+@pytest.mark.parametrize(
+    "paragraphs",
+    [
+        ["Plain words."],
+        ["[OGC 17-083r2]"],
+        ["[1]"],
+        ["{z},{y},{x} are the three variables."],
+        ['{"a": 1} and words after it'],
+        ['{"a": 1,', "words"],
+        ['{"a" 1}'],
+        ["<ows:Title> names the service."],
+        ["<a>", "</b>"],
+        ["<a>one</a> and <b>two</b>"],
+        ["<!-- only a comment -->"],
+        [""],
+    ],
+)
+def test_what_is_not_whole_json_or_xml_stays_as_it_is(paragraphs):
+    assert docx_pages.read_code(paragraphs) is None
+
+
+def test_only_the_documents_own_white_space_is_written_between_lines():
+    # A line break the page adds is drawn, not written: the words stay as they are.
+    tight = docx_pages.read_code(['{"a": 1,"b":2}'])
+    assert [line.newline for line in tight.lines] == [False, False, False, False]
+    spaced = docx_pages.read_code(['{ "a":1, "b":2 }'])
+    assert [line.newline for line in spaced.lines] == [True, True, True, False]
+    lines = docx_pages.read_code(["<a>", "<b/>", "</a>"])
+    assert [line.newline for line in lines.lines] == [True, True, False]
+
+
+def marks(paragraphs: list[str]) -> list[tuple[str, str]]:
+    code = docx_pages.read_code(paragraphs)
+    return [(code.text[start:end], name) for start, end, name in code.marks]
+
+
+def test_json_and_xml_are_marked_with_the_themes_classes():
+    assert marks(['{"a":[1, 2.5,true],"b": "c"}']) == [
+        ("{", "p"),
+        ('"a"', "nt"),
+        (":", "p btis-code__colon"),  # no space after it in the document: one is drawn
+        ("[", "p"),
+        ("1", "mi"),
+        (",", "p"),
+        ("2.5", "mf"),
+        (",", "p"),
+        ("true", "kc"),
+        ("]", "p"),
+        (",", "p"),
+        ('"b"', "nt"),
+        (":", "p"),
+        ('"c"', "s2"),
+        ("}", "p"),
+    ]
+    assert marks(['<a x="1" y=\'2\'>', "words <!-- c --></a>"]) == [
+        ("<a", "nt"),
+        ("x=", "na"),
+        ('"1"', "s"),
+        ("y=", "na"),
+        ("'2'", "s"),
+        (">", "nt"),
+        ("<!-- c -->", "c"),
+        ("</a>", "nt"),
+    ]
+
+
+def page_words(page: str) -> list[str]:
+    """A page's words as the check reads them. The page must have no headings:
+    its Markdown is then HTML as it stands."""
+    words = docx_pages._PageWords(Path("index.html"))
+    words.feed(page)
+    return "".join(words.body).split()
+
+
+def test_json_and_xml_become_code_blocks_with_every_word_of_the_document(tmp_path):
+    highlighted = '<w:r><w:rPr><w:highlight w:val="cyan"/></w:rPr><w:t xml:space="preserve">  "b":[true]</w:t></w:r>'
+    body = (
+        p("Before.")
+        + p()
+        + p('{"a":{"c":1},"d": "x &amp; y"}')
+        + p("Between.")
+        + p("{")
+        + p(runs=highlighted)
+        + p("}")
+        + p("&lt;a&gt;", runs='<w:bookmarkStart w:id="1" w:name="here"/>')
+        + p("&lt;b n=\"1\"&gt;x &amp;lt; y&lt;/b&gt;")
+        + p("&lt;/a&gt;")
+        + p("After.")
+    )
+    docx = make_docx(tmp_path, body)
+    _, _, pages = convert(tmp_path, body)
+    page = pages["index.md"]
+
+    assert page.count('<pre><code>') == 3
+    # An empty paragraph before it is a line's space, as before any other block.
+    assert '<div class="btis-gap btis-code language-json highlight"><pre><code><span class="btis-code__line">' in page
+    assert '<span class="btis-code__line" style="--btis-depth:2"><span class="nt">"c"</span>' in page
+    # Formatting the document gives the text is kept, and so are its bookmarks.
+    assert '<mark class="btis-hl btis-hl--cyan">"b"</mark>' in page
+    assert '<div class="btis-code language-xml highlight"><span id="here"></span><pre><code>' in page
+    # A line break of the document is written as a reference, so a block stays one line of the page.
+    assert '<span class="nt">&lt;a&gt;</span></span>&#10;<span class="btis-code__line" style="--btis-depth:1">' in page
+    assert all(line.count("<pre>") == line.count("</pre>") for line in page.splitlines())
+    assert "Before.</p>" in page and '<p class="btis-p">Between.</p>' in page and "After.</p>" in page
+
+    assert page_words(page) == docx_pages.docx_words(docx, None)[0]
+
+
+def test_a_list_item_or_a_heading_is_not_taken_into_code(tmp_path):
+    body = p("Scope", style="Heading1") + p("{", num=("2", 0)) + p('"a": 1') + p("}")
+    _, _, pages = convert(tmp_path, body)
+    assert "<pre>" not in pages["index.md"]
+    assert '<span class="btis-label">a.</span>{</p>' in pages["index.md"]
+
+
 # --- the check ---------------------------------------------------------------------------------
 
 

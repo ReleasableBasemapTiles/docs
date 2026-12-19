@@ -1152,6 +1152,32 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 .md-typeset mark.btis-hl--black { background-color: #000; color: #fff; }
 .md-typeset mark.btis-hl--white { background-color: #fff; }
 
+/* JSON and XML, in the theme's code block and its colours. The converter makes
+   each line a block and gives it its depth (--btis-depth). The indent is
+   drawn, two characters to a level, and so is a line break the document does
+   not have: neither is text, so the page still has the document's characters
+   and no others. A long line wraps, a level in from its start, and the indent
+   is capped as a paragraph's is, for a phone. The white space the document
+   has between two lines stands between their blocks, where it must draw
+   nothing: it would be a second line break, on the page and in a copy. */
+.md-typeset .btis-code pre > code {
+  white-space: normal;
+}
+
+.md-typeset .btis-code__line {
+  display: block;
+  padding-left: calc(min(var(--btis-depth, 0) * 2ch, 30vw) + 2ch);
+  text-indent: -2ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+/* A colon the document sets no space after: the space is drawn. */
+.md-typeset .btis-code__colon {
+  margin-right: 1ch;
+}
+
 /* Tables keep Word's column widths. A table too wide for the page scrolls
    sideways inside it. */
 .md-typeset .btis-table {
