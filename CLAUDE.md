@@ -59,7 +59,7 @@ Each source in `sources.toml` has a `kind` that maps to a function in `KINDS` (`
 ### Navigation is generated, in two layers
 
 1. Each source's own `mkdocs.yml` nav decides which pages exist and their order within a section. A page added to an existing section upstream appears here with no change to this repository.
-2. `[[tabs]]` in `sources.toml` arranges those sections under this site's top-level tabs, using selectors like `"abt:Operate > Troubleshooting"` with optional `as` (retitle) and `except` (leave out children, to place them under another tab).
+2. `[[tabs]]` in `sources.toml` arranges those sections under this site's top-level tabs, using selectors like `"abt:Operate > Troubleshooting"` with optional `as` (retitle) and `except` (leave out children, to place them under another tab). An item can also be a group, `{ title, index, items }`: a section of this site's own around entries from any source. Guidance uses one: its two sections are the BTIS and "Features", which opens on the feature guide's home page and holds its feature pages as "All features" and "Changes by version". A tab with no `index` (Guidance) opens on its first page.
 
 `build_nav` enforces that **every page in every source's nav is placed by some tab**. A new top-level section upstream therefore stops the build and names the unplaced pages; the fix is to add a selector to `sources.toml`. A selector that matches nothing (renamed or removed upstream) also stops the build.
 
@@ -71,9 +71,10 @@ A page's address is its path in its source repository under the source's mount, 
 
 - `add_heading_ids` (rbt-local only): rbt-local's pages link to headings using GitHub's anchor slugs, which differ from Zensical's (GitHub keeps doubled hyphens). Each heading gets its GitHub slug as an explicit `{ #id }`.
 - `rewrite_site_links`: links to a source's own published site (the `[links]` table in `sources.toml`) are rewritten to relative links to the same page on this site, when that page exists here.
+- `show_navigation`: takes `navigation` out of a page's front matter `hide` list, so every page in a tab has the navigation on the left. The feature guide hides it on its home page, which is its site's front page but here opens Guidance > Features.
 - `source_line`: appends the "Source" link.
 
-All of these go through `_outside_code`, which skips fenced code blocks. Keep new Markdown rewrites inside it.
+The Markdown rewrites go through `_outside_code`, which skips fenced code blocks. Keep new ones inside it.
 
 ### Coupling to know about
 

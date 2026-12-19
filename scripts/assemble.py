@@ -135,6 +135,42 @@ def _select(selector: str, navs: dict[str, list]) -> tuple[str, object]:
     return source, entry
 
 
+def _entries(group: dict, navs: dict[str, list], mounts: dict[str, str]) -> list:
+    """The entries of a tab, or of a group in one: its index page, then its items.
+
+    An item selects an entry of a source's navigation, or is itself a group: a
+    section of this site's own, with a `title`, `items` and an optional `index`.
+    """
+    children: list = []
+    if "index" in group:
+        source, entry = _select(group["index"], navs)
+        page = entry[_title(entry)]
+        if isinstance(page, list):
+            raise AssembleError(f'sources.toml: index "{group["index"]}" is a section, not a page')
+        children.append(f"{mounts[source]}/{page}")
+    for item in group.get("items", []):
+        item = {"select": item} if isinstance(item, str) else item
+        if "select" not in item:
+            if "title" not in item or "items" not in item:
+                raise AssembleError(
+                    f'sources.toml: an item of "{group["title"]}" needs `select`, '
+                    "or `title` and `items` to make a group"
+                )
+            children.append({item["title"]: _entries(item, navs, mounts)})
+            continue
+        source, entry = _select(item["select"], navs)
+        title, value = next(iter(entry.items()))
+        if isinstance(value, list) and item.get("except"):
+            missing = [t for t in item["except"] if _find(value, t) is None]
+            if missing:
+                raise AssembleError(
+                    f'sources.toml: "{item["select"]}" has no entry named {", ".join(missing)} to leave out'
+                )
+            value = [child for child in value if _title(child) not in item["except"]]
+        children.append(_mounted({item.get("as", title): value}, mounts[source]))
+    return children
+
+
 def build_nav(tabs: list[dict], navs: dict[str, list], mounts: dict[str, str]) -> list:
     """The site navigation: each tab filled from the sources' own navigation."""
     nav: list = []
@@ -142,26 +178,7 @@ def build_nav(tabs: list[dict], navs: dict[str, list], mounts: dict[str, str]) -
         if "page" in tab:
             nav.append({tab["title"]: tab["page"]})
             continue
-        children: list = []
-        if "index" in tab:
-            source, entry = _select(tab["index"], navs)
-            page = entry[_title(entry)]
-            if isinstance(page, list):
-                raise AssembleError(f'sources.toml: index "{tab["index"]}" is a section, not a page')
-            children.append(f"{mounts[source]}/{page}")
-        for item in tab.get("items", []):
-            item = {"select": item} if isinstance(item, str) else item
-            source, entry = _select(item["select"], navs)
-            title, value = next(iter(entry.items()))
-            if isinstance(value, list) and item.get("except"):
-                missing = [t for t in item["except"] if _find(value, t) is None]
-                if missing:
-                    raise AssembleError(
-                        f'sources.toml: "{item["select"]}" has no entry named {", ".join(missing)} to leave out'
-                    )
-                value = [child for child in value if _title(child) not in item["except"]]
-            children.append(_mounted({item.get("as", title): value}, mounts[source]))
-        nav.append({tab["title"]: children})
+        nav.append({tab["title"]: _entries(tab, navs, mounts)})
 
     placed = _pages(nav)
     unplaced = [
@@ -297,6 +314,38 @@ def rewrite_site_links(text: str, page: str, links: dict[str, str], pages: set[s
     return _outside_code(
         text, lambda part: _LINK.sub(lambda m: f"{m.group(1)}{local(m.group(2))}{m.group(3)}", part)
     )
+
+
+# --- the navigation on every page ---------------------------------------------
+#
+# A source can hide the navigation on a page of its own site, as the feature
+# guide does on its home page. Here every page in a tab keeps the navigation on
+# the left, so the tabs all look alike.
+
+_FRONT_MATTER = re.compile(r"\A---[ \t]*\n(.*?)^---[ \t]*$\n?", re.MULTILINE | re.DOTALL)
+
+
+def show_navigation(text: str) -> str:
+    """A page with "navigation" taken out of its front matter's `hide` list."""
+    match = _FRONT_MATTER.match(text)
+    if not match:
+        return text
+    try:
+        meta = yaml.safe_load(match.group(1))
+    except yaml.YAMLError:
+        return text  # the site build reports it
+    hide = meta.get("hide") if isinstance(meta, dict) else None
+    if not isinstance(hide, list) or "navigation" not in hide:
+        return text
+    rest = [name for name in hide if name != "navigation"]
+    if rest:
+        meta["hide"] = rest
+    else:
+        del meta["hide"]
+    body = text[match.end() :]
+    if not meta:
+        return body
+    return f"---\n{yaml.safe_dump(meta, sort_keys=False, allow_unicode=True)}---\n{body}"
 
 
 # --- the "Source" line under each page ---------------------------------------
@@ -534,6 +583,7 @@ def build(config: dict) -> None:
             text = path.read_text(encoding="utf-8")
             if source["kind"] == "rbt-local":
                 text = add_heading_ids(text)
+            text = show_navigation(text)
             text = rewrite_site_links(text, page, config.get("links", {}), pages)
             origin, folder = origins[name](page.removeprefix(f"{mount}/"))
             text = f"{text.rstrip()}\n\n{source_line(source['repo'], source['ref'], origin, folder=folder)}\n"

@@ -116,6 +116,42 @@ def test_build_nav_keeps_a_sections_own_index_page():
     ]
 
 
+def test_build_nav_makes_a_group_from_entries_of_several_sources():
+    tabs = [
+        {
+            "title": "Help",
+            "items": [
+                {
+                    "title": "Start here",
+                    "index": "rbt-local:Home",
+                    "items": [
+                        {"select": "abt:Overview", "as": "Pipeline"},
+                        {"title": "Notes", "items": ["rbt-local:Release notes"]},
+                    ],
+                },
+                "abt:Home",
+                "abt:Reference",
+                "rbt-local:Install",
+            ],
+        }
+    ]
+    nav = assemble.build_nav(tabs, NAVS, MOUNTS)
+    assert nav[0]["Help"][0] == {
+        "Start here": [
+            "rbt-local/index.md",
+            {"Pipeline": [{"Pipeline": "abt/overview/pipeline.md"}, {"Glossary": "abt/overview/glossary.md"}]},
+            {"Notes": [{"Release notes": "rbt-local/release-notes.md"}]},
+        ]
+    }
+
+
+@pytest.mark.parametrize("group", [{"title": "Notes"}, {"items": ["rbt-local:Release notes"]}])
+def test_build_nav_fails_on_a_group_without_title_or_items(group):
+    tabs = [{"title": "Help", "items": [group]}]
+    with pytest.raises(assemble.AssembleError, match='an item of "Help" needs `select`'):
+        assemble.build_nav(tabs, NAVS, MOUNTS)
+
+
 def test_build_nav_fails_on_a_page_no_tab_places():
     navs = {"abt": ABT_NAV + [{"Operations": [{"Backups": "ops/backups.md"}]}], "rbt-local": LOCAL_NAV}
     with pytest.raises(assemble.AssembleError) as error:
@@ -152,9 +188,15 @@ def test_the_documents_are_placed_under_the_guidance_tab():
     }
     mounts = {"feature-guide": "feature-guide", "btis": doc["mount"]}
     (tab,) = assemble.build_nav([guidance], navs, mounts)
-    children = tab["Guidance"]
-    assert children[0] == "feature-guide/index.md"
-    section = children[-1][doc["title"]]
+    standard, features = tab["Guidance"]
+    assert features == {
+        "Features": [
+            "feature-guide/index.md",
+            {"All features": ["feature-guide/features/index.md"]},
+            {"Changes by version": "feature-guide/changes.md"},
+        ]
+    }
+    section = standard[doc["title"]]
     assert section[0] == "btis/index.md"
     assert section[1] == {
         doc["files"][0]["title"]: [
@@ -171,6 +213,33 @@ def test_external_links_in_a_source_nav_are_kept_and_need_no_placing():
     tabs = [{"title": "Build", "index": "abt:Home", "items": ["abt:GitHub"]}]
     nav = assemble.build_nav(tabs, navs, {"abt": "abt"})
     assert nav == [{"Build": ["abt/index.md", {"GitHub": "https://github.com/example/abt"}]}]
+
+
+# --- the navigation on every page ---------------------------------------------
+
+
+def test_show_navigation_removes_the_front_matter_that_only_hid_it():
+    text = "---\nhide:\n  - navigation\n---\n\n# Guide\n"
+    assert assemble.show_navigation(text) == "\n# Guide\n"
+
+
+def test_show_navigation_keeps_the_rest_of_the_front_matter():
+    text = "---\ntitle: Guide\nhide: [navigation, toc]\n---\n# Guide\n"
+    assert assemble.show_navigation(text) == "---\ntitle: Guide\nhide:\n- toc\n---\n# Guide\n"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "# No front matter\n\n---\nhide: [navigation]\n---\n",
+        "---\nhide:\n  - toc\n---\n# Guide\n",
+        "---\ntitle: Guide\n---\n# Guide\n",
+        "---\n---\n# Guide\n",
+        "---\nhide: [navigation\n---\n# Not YAML\n",
+    ],
+)
+def test_show_navigation_leaves_other_pages_alone(text):
+    assert assemble.show_navigation(text) == text
 
 
 # --- writing the navigation as TOML ------------------------------------------
