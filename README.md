@@ -37,6 +37,7 @@ build. The BTIS pages are made from the Word files: see
 | `docs/assets/buttons.js` | Makes the light and dark switch, the menu, the tabs in a page and the feature guide's version menu work on networks that refuse form inputs |
 | `.github/workflows/docs.yml` | Builds, checks and publishes the site |
 | `tests/` | Tests for the three scripts |
+| `CLAUDE.md`, `CONTEXT.md` | For coding agents: the working rules, and the background and vocabulary behind them |
 
 `docs/abt/`, `docs/rbt-local/`, `docs/feature-guide/`, `docs/btis/` and
 `.sources/` are made by the build and are not committed.
