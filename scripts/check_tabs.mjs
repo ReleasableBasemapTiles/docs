@@ -186,6 +186,18 @@ function drawn(page) {
   });
 }
 
+// Once every font but the held one is in, and the theme has measured again
+// for those: they change the height of the text in a tab set, which makes the
+// theme measure the line again. Let through before then, the held face would
+// arrive in time for that measurement, and the line would come out right
+// without tab-line.js.
+async function onlyHeldToCome(page, held) {
+  await until(() => held.routes.length > 0, "the request for the tab labels' face");
+  await page.waitForFunction(count => [...document.fonts].filter(face => face.status === "loading").length <= count, held.routes.length);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await sleep(300);
+}
+
 // Once the fonts are in and the line has finished moving (the theme's
 // transition takes 250ms).
 async function settle(page) {
@@ -236,7 +248,7 @@ async function lateFace(browser, origin, address, options, what) {
     try {
       await page.goto(origin + address, { waitUntil: "domcontentloaded" });
       await drawn(page);
-      await until(() => held.routes.length > 0, "the request for the tab labels' face");
+      await onlyHeldToCome(page, held);
       held.release();
       await settle(page);
       after[script] = await page.evaluate(snap);
@@ -303,7 +315,7 @@ async function instant(browser, origin, from, address) {
       await page.evaluate(() => { window.__rbtSamePage = true; });
       await follow(page, origin, address);
       await drawn(page);
-      await until(() => held.routes.length > 0, "the request for the tab labels' face");
+      await onlyHeldToCome(page, held);
       held.release();
       await settle(page);
       const sets = await page.evaluate(snap);
