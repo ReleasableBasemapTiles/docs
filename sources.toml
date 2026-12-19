@@ -25,11 +25,12 @@ mount = "abt"
 kind = "abt"
 
 # Documents kept in this repository as Word files, in `folder`. The build turns
-# each file into pages under docs/<mount>/<slug>/ with scripts/docx_pages.py:
-# its front matter (cover, contents, revision history), then one page per
-# chapter and appendix. Their navigation is "<title> > <file title> > <chapter>",
-# selected in [[tabs]] like a source's, as "<name>:<title>". To update a
-# document, replace its file and keep the name here in step.
+# each file into one page, docs/<mount>/<slug>/index.md, with
+# scripts/docx_pages.py: its front matter (cover, contents, revision history),
+# then each chapter and appendix, each with an anchor of its own. Their
+# navigation is "<title> > <file title>", selected in [[tabs]] like a source's,
+# as "<name>:<title>". To update a document, replace its file and keep the name
+# here in step.
 [documents.btis]
 folder = "documents/btis"
 mount = "btis"
