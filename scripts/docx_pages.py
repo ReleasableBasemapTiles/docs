@@ -13,6 +13,8 @@ contents of text boxes, field results. Each is written out as text here, so the
 page shows what Word shows. What Word adds only for print is left out: page
 numbers in footers, line numbers in the margin, and page and section breaks.
 A run of empty paragraphs, which Word uses as spacing, becomes one line's space.
+JSON and XML are drawn as code, each line indented by how deep it is nested,
+with no character of the document changed and none added.
 
 `check` reads the built site and compares it with the .docx files, word for word
 and image for image, with its own reading of the .docx that shares no code with
@@ -22,6 +24,7 @@ word is missing, added or out of order.
 
 from __future__ import annotations
 
+import bisect
 import collections
 import difflib
 import hashlib
@@ -476,6 +479,8 @@ def _open(key: str, linked: bool) -> tuple[str, str] | None:
         return f'<span class="btis-c" style="--btis-c:#{key[2:]}">', "</span>"
     if key in ("caps", "smallcaps", "mono"):
         return f'<span class="btis-{key}">', "</span>"
+    if key.startswith("code:"):
+        return f'<span class="{key[5:]}">', "</span>"
     if key == "bg:grey":
         return '<span class="btis-bg-grey">', "</span>"
     if key.startswith("bg:"):
@@ -560,6 +565,11 @@ class Block:
     heading: Heading | None = None
     ids: list[str] = field(default_factory=list)
     notes: list[int] = field(default_factory=list)
+    # What `html` was made of, kept for a paragraph that may be a line of code:
+    # its content, the bookmarks met before it, and whether it follows a gap.
+    segs: list[Seg] | None = None
+    lead: str = ""
+    gap: bool = False
 
 
 @dataclass
@@ -569,6 +579,234 @@ class Part:
     slug: str  # "index" for the front matter, else the chapter's anchor
     title: str
     blocks: list[Block]
+
+
+# --- JSON and XML ----------------------------------------------------------------------
+
+# A document shows JSON and XML as ordinary paragraphs: a line to a paragraph,
+# indented with spaces or not at all, or the whole of it in one paragraph. The
+# page draws it as code, each line indented by how deep it is nested. Only the
+# drawing changes. Every character from the first to the last stays where it
+# is, apart from the white space around a line, and the page adds none: a line
+# break it adds is a block of its own, not a character.
+
+
+@dataclass
+class CodeLine:
+    start: int  # in Code.text, the white space around the line left out
+    end: int
+    depth: int
+    newline: bool  # the document has white space between this line and the next
+
+
+@dataclass
+class Code:
+    lang: str  # json or xml
+    count: int  # how many paragraphs it takes
+    text: str  # those paragraphs, a newline between them
+    lines: list[CodeLine]
+    marks: list[tuple[int, int, str]]  # (start, end, the classes the theme colours it by)
+
+
+@dataclass
+class _Token:
+    start: int
+    end: int
+    depth: int  # how deep it is nested, when it starts a line
+    kind: str
+    breaks: bool = False  # it starts a line, where the document has the code on one line
+
+
+_JSON = re.compile(
+    r'(?P<space>\s+)|(?P<string>"(?:[^"\\\n]|\\.)*")|(?P<number>-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)'
+    r"|(?P<word>true|false|null)(?![A-Za-z0-9_])|(?P<mark>[{}\[\],:])"
+)
+
+
+def _read_json(text: str) -> tuple[int, list[_Token], list[tuple[int, int, str]]] | None:
+    """The JSON object or array `text` starts with: where it ends, its tokens,
+    and the class of each. None if `text` does not start with a whole one."""
+    tokens: list[_Token] = []
+    marks: list[tuple[int, int, str]] = []
+    inside: list[str] = []  # the brackets that are open
+    expect = "value"
+    last = ""
+    pos = 0
+    while True:
+        match = _JSON.match(text, pos)
+        if match is None:
+            return None
+        start, pos = match.start(), match.end()
+        kind, token = match.lastgroup, match.group()
+        if kind == "space":
+            continue
+        depth, name, ended = len(inside), "p", False
+        if token in ("{", "["):
+            if expect not in ("value", "item or end"):
+                return None
+            inside.append(token)
+            expect = "key or end" if token == "{" else "item or end"
+        elif token in ("}", "]"):
+            opener, empty = ("{", "key or end") if token == "}" else ("[", "item or end")
+            if not inside or inside[-1] != opener or expect not in ("comma or end", empty):
+                return None
+            inside.pop()
+            depth, ended = depth - 1, True
+        elif token == ",":
+            if expect != "comma or end":
+                return None
+            expect = "key" if inside[-1] == "{" else "value"
+        elif token == ":":
+            if expect != "colon":
+                return None
+            expect = "value"
+            if not text[pos : pos + 1].isspace():
+                name = "p btis-code__colon"  # the space after it is drawn
+        elif kind == "string" and expect in ("key", "key or end"):
+            name, expect = "nt", "colon"
+        elif inside and expect in ("value", "item or end"):
+            name = "s2" if kind == "string" else "kc" if kind == "word" else "mi" if token.lstrip("-").isdigit() else "mf"
+            ended = True
+        else:
+            return None
+        if token in ("}", "]"):
+            breaks = last not in ("{", "[")  # "{}" stays together
+        else:
+            breaks = last in ("{", "[", ",")
+        tokens.append(_Token(start, pos, depth, kind, breaks and bool(tokens)))
+        marks.append((start, pos, name))
+        last = token
+        if ended:
+            if not inside:
+                return pos, tokens, marks
+            expect = "comma or end"
+
+
+_NAME = r"[A-Za-z_][\w.:-]*"
+_XML = re.compile(
+    rf"""(?P<comment><!--.*?-->)
+       | (?P<other><\?.*?\?>|<!\[CDATA\[.*?\]\]>|<![A-Za-z][^<>]*>)
+       | (?P<end></{_NAME}\s*>)
+       | (?P<start><(?P<opens>{_NAME})(?P<attributes>(?:\s+{_NAME}\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(?P<empty>/?)>)
+       | (?P<text>[^<]+)""",
+    re.S | re.X,
+)
+_ATTRIBUTE = re.compile(rf"""({_NAME}\s*=)\s*("[^"<]*"|'[^'<]*')""")
+
+
+def _read_xml(text: str) -> tuple[int, list[_Token], list[tuple[int, int, str]]] | None:
+    """The XML element `text` starts with, and what stands before it: where it
+    ends, its tokens, and the class of each piece of them. None if `text` does
+    not start with a whole one. It is read as written, not validated: a prefix
+    needs no declaration, so an excerpt of a larger document is XML too."""
+    tokens: list[_Token] = []
+    marks: list[tuple[int, int, str]] = []
+    inside: list[str] = []  # the elements that are open
+    pos = 0
+    while True:
+        match = _XML.match(text, pos)
+        if match is None:
+            return None
+        start, pos = match.start(), match.end()
+        kind, token = match.lastgroup, match.group()
+        depth, breaks = len(inside), True
+        if kind == "text":
+            words = token.strip()
+            if not words:
+                continue
+            if not inside:
+                return None
+            start += len(token) - len(token.lstrip())
+            tokens.append(_Token(start, start + len(words), depth, kind, tokens[-1].kind != "start"))
+            continue
+        if kind == "comment":
+            marks.append((start, pos, "c"))
+        elif kind == "other":
+            marks.append((start, pos, "cp"))
+        elif kind == "end":
+            if not inside or inside.pop() != token[2:-1].strip():
+                return None
+            depth -= 1
+            # An element with no element in it stays on one line: <a>text</a>.
+            alone = [t.kind for t in tokens[-2:]]
+            breaks = not (alone[-1:] == ["start"] or alone == ["start", "text"])
+            marks.append((start, pos, "nt"))
+        else:
+            name = match.group("opens")
+            marks.append((start, start + 1 + len(name), "nt"))
+            for attribute in _ATTRIBUTE.finditer(text, match.start("attributes"), match.end("attributes")):
+                marks.append((attribute.start(1), attribute.end(1), "na"))
+                marks.append((attribute.start(2), attribute.end(2), "s"))
+            marks.append((match.start("empty"), pos, "nt"))
+            if match.group("empty"):
+                kind = "empty"
+            else:
+                inside.append(name)
+        tokens.append(_Token(start, pos, depth, kind, breaks and bool(tokens)))
+        if kind in ("end", "empty") and not inside:
+            return pos, tokens, marks
+
+
+def read_code(paragraphs: list[str]) -> Code | None:
+    """The JSON or XML that starts with the first of `paragraphs` and ends with
+    one of them, and how the page draws it. None if they start with neither.
+
+    Where the document has it on lines, the lines are kept. Where it is all on
+    one line, a line starts at each member or element. Either way a line is
+    indented by how deep it is nested, in place of the white space the document
+    starts it with.
+    """
+    opening = paragraphs[0].lstrip()[:1] if paragraphs else ""
+    if opening not in ("{", "[", "<"):
+        return None
+    lang, read = ("xml", _read_xml) if opening == "<" else ("json", _read_json)
+    text = "\n".join(paragraphs)
+    found = read(text)
+    if found is None:
+        return None
+    end, tokens, marks = found
+    # "[1]" is a reference, not an array.
+    if lang == "json" and not any(name in ("nt", "s2") for _, _, name in marks):
+        return None
+    # It ends where a paragraph does, or the paragraph is not code.
+    count = stop = 0
+    for count, paragraph in enumerate(paragraphs, 1):
+        stop += len(paragraph)
+        if end <= stop:
+            break
+        stop += 1
+    if text[end:stop].strip():
+        return None
+    text = text[:stop]
+
+    starts = {0} | {i + 1 for i, ch in enumerate(text) if ch == "\n"}
+    if "\n" not in text.strip():
+        starts |= {t.start for t in tokens if t.breaks}
+    edges = sorted(starts) + [len(text)]
+    at = [t.start for t in tokens]
+
+    def depth(offset: int) -> int:
+        token = tokens[max(0, bisect.bisect_right(at, offset) - 1)]
+        if offset == token.start or token.kind == "text":
+            return token.depth
+        return token.depth + 1  # a tag or a comment that goes on from the line before
+
+    lines: list[CodeLine] = []
+    for a, b in zip(edges, edges[1:]):
+        part = text[a:b]
+        if not part.strip():
+            continue
+        a += len(part) - len(part.lstrip())
+        b = a + len(part.strip())
+        if lines:
+            lines[-1].newline = lines[-1].end < a
+        lines.append(CodeLine(a, b, depth(a), False))
+    return Code(lang, count, text, lines, marks)
+
+
+def _seg_text(seg: Seg) -> str:
+    """A piece of a paragraph as the characters code is read from."""
+    return {"text": seg.value, "tab": "\t", "br": "\n"}.get(seg.kind, "")
 
 
 # --- the converter -----------------------------------------------------------------------
@@ -606,6 +844,9 @@ class Converter:
         self.cover: int | None = None
         self.current_note: int | None = None
         self.base_indent = 0
+        # The content of the paragraph just read, if it is nothing but text
+        # in the body's flow: it may be a line of JSON or XML.
+        self.plain: list[Seg] | None = None
 
     # --- properties ---
 
@@ -928,6 +1169,7 @@ class Converter:
         counting its list number, which Word counts too.
         """
         props = self.para_props(p)
+        self.plain = None
         label = level = None
         if props.num_id:
             found = self.numbering.next_label(props.num_id, props.ilvl)
@@ -1008,6 +1250,9 @@ class Converter:
             )
         else:
             content = self.segs_html(segs, _escape_html)
+            if top and label is None and props.outline is None and not self.in_cover:
+                if all(s.kind in ("text", "tab", "br", "anchor") for s in segs):
+                    self.plain = segs
         tag = "span" if span else "p"
         attrs = f' class="{" ".join(classes)}"' + (f' style="{";".join(style)}"' if style else "")
         return f"<{tag}{attrs}>{label_html}{content}</{tag}>"
@@ -1186,7 +1431,9 @@ class Converter:
                     pending, gap = "", False
                 else:
                     html_ = _with_class(result, "btis-gap") if gap else result
-                    out.append(Block(_prepend(pending, html_), section, None, self.ids, self.notes))
+                    out.append(
+                        Block(_prepend(pending, html_), section, None, self.ids, self.notes, self.plain, pending, gap)
+                    )
                     pending, gap = "", False
                 if ends_section:
                     section += 1
@@ -1204,7 +1451,74 @@ class Converter:
                 raise ConvertError(f"{self.path}: embedded documents (altChunk) are not supported")
         if pending:
             out.append(Block(f"<p>{pending}</p>", section))
+        return self.with_code(out)
+
+    # --- JSON and XML ---
+
+    def with_code(self, blocks: list[Block]) -> list[Block]:
+        """`blocks`, with each run of paragraphs that is JSON or XML as one block of code."""
+        texts = [None if b.segs is None else "".join(_seg_text(s) for s in b.segs) for b in blocks]
+        out: list[Block] = []
+        i = 0
+        while i < len(blocks):
+            code = None
+            if texts[i] is not None and texts[i].lstrip()[:1] in ("{", "[", "<"):
+                j = i + 1
+                while j < len(blocks) and texts[j] is not None and blocks[j].section == blocks[i].section:
+                    j += 1
+                code = read_code(texts[i:j])
+            if code is None:
+                out.append(blocks[i])
+                i += 1
+            else:
+                out.append(self.code_block(blocks[i : i + code.count], code))
+                i += code.count
         return out
+
+    def code_block(self, run: list[Block], code: Code) -> Block:
+        """The paragraphs of `run` as one block of code, set out as `code` says.
+
+        A line is a block (.btis-code__line) indented by its depth. The white
+        space the document has between two lines is written as one newline
+        between their blocks, where it draws nothing and is not copied twice.
+        No other character is added, and each run keeps its formatting and link.
+        """
+        pieces: list[tuple[int, Seg]] = []  # where each piece of text starts in code.text
+        anchors = ""
+        at = 0
+        for block in run:
+            anchors += block.lead
+            for seg in block.segs or []:
+                if seg.kind == "anchor":
+                    anchors += f'<span id="{html.escape(seg.value)}"></span>'
+                else:
+                    pieces.append((at, seg))
+                    at += len(_seg_text(seg))
+            at += 1  # the newline between two paragraphs
+        starts = [start for start, _ in pieces]
+        mark_starts = [start for start, _, _ in code.marks]
+        cuts = sorted(set(starts) | {edge for start, end, _ in code.marks for edge in (start, end)})
+
+        lines = []
+        for line in code.lines:
+            inner = cuts[bisect.bisect_right(cuts, line.start) : bisect.bisect_left(cuts, line.end)]
+            segs = []
+            for a, b in zip([line.start, *inner], [*inner, line.end]):
+                seg = pieces[bisect.bisect_right(starts, a) - 1][1]
+                m = bisect.bisect_right(mark_starts, a) - 1
+                name = code.marks[m][2] if m >= 0 and a < code.marks[m][1] else ""
+                # The block is in the code font already.
+                fmt = (*((f"code:{name}",) if name else ()), *(k for k in seg.fmt if k != "mono"))
+                segs.append(Seg(seg.kind, code.text[a:b] if seg.kind == "text" else "", fmt, seg.link))
+            style = f' style="--btis-depth:{line.depth}"' if line.depth else ""
+            newline = "&#10;" if line.newline else ""
+            lines.append(f'<span class="btis-code__line"{style}>{self.segs_html(segs, _escape_html)}</span>{newline}')
+        markup = f'<div class="btis-code language-{code.lang} highlight"><pre><code>{"".join(lines)}</code></pre></div>'
+        if run[0].gap:
+            markup = _with_class(markup, "btis-gap")
+        ids = [i for block in run for i in block.ids]
+        notes = [n for block in run for n in block.notes]
+        return Block(_prepend(anchors, markup), run[0].section, None, ids, notes)
 
     def _base_indent(self, children: list[ET.Element]) -> int:
         """The left indent of most body text, which the page's own margin replaces."""
