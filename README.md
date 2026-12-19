@@ -23,6 +23,7 @@ build.
 | `sources.toml` | The three sources (repository and branch) and which tab each of their sections goes under |
 | `scripts/assemble.py` | Fetches the sources, copies their pages into `docs/`, and writes the navigation into `zensical.toml` |
 | `scripts/check_links.py` | Checks every internal link, image and `#anchor` in the built site |
+| `scripts/check_tabs.mjs` | Checks the tabs in a page in a browser: the line under the chosen tab when its typeface arrives late, and that the tabs work as before |
 | `zensical.toml` | Site settings for [Zensical](https://zensical.org). The `nav` block between the marker lines is generated |
 | `docs/index.md`, `docs/assets/` | The home page, the brand's colours (`rbt.css`), the logo and the favicon |
 | `docs/assets/vendor/ibm-plex/` | The brand's typefaces, IBM Plex Sans and Mono, served from the site |
@@ -96,7 +97,11 @@ Run the same checks as the workflow before you open a pull request:
 .venv/bin/pytest -q
 .venv/bin/zensical build --clean --strict
 .venv/bin/python scripts/check_links.py
+node scripts/check_tabs.mjs
 ```
+
+The last opens the built site in headless Chromium, with the Playwright that the
+feature guide's renderer installed above. It takes about a minute.
 
 `assemble.py build` rewrites the `nav` block in `zensical.toml`. If a source
 has added, moved or removed a page, commit the change it makes.
@@ -184,7 +189,8 @@ page disabled.
 
 The site builds on GitHub-hosted runners in a public repository, which GitHub
 does not charge for. A build takes about 5 minutes with the image cache warm
-and about 20 minutes without it. It uses no AWS resources.
+and about 20 minutes without it; the tab check in a browser is about a minute
+of that. It uses no AWS resources.
 
 The home page's live map reads styles and tiles from the public RBT tile
 server, but only for a reader who chooses "Explore the map". A visit that does
