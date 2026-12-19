@@ -240,8 +240,25 @@ function chosenEverywhere(text) {
 
 // --- the cases ------------------------------------------------------------------
 
+// The cases where the line was still wrong without tab-line.js once the face
+// was in. At least one is needed, or the run cannot tell whether the script
+// works: a short label can be within 1px in the fallback font.
+const visible = [];
+
+// Without tab-line.js, the theme must not measure the line again when the
+// face arrives: that is the problem the script is for.
+function control(before, after, what) {
+  const sets = after.map((set, i) => [before[i], set]).filter(([, set]) => set.shown);
+  check(sets.every(([was, now]) => was.x === now.x && was.w === now.w), what,
+    "without tab-line.js the theme measured the line again once the face was in "
+    + `(${sets.map(([was, now]) => `${was.w} at ${was.x} to ${now.w} at ${now.x}`).join(", ")}), so this case no `
+    + "longer tests tab-line.js. If a Zensical update did that, tab-line.js may no longer be needed");
+  if (sets.some(([, now]) => off(now))) visible.push(what);
+}
+
 // The tab labels' face arrives after the theme has drawn the line.
 async function lateFace(browser, origin, address, options, what) {
+  const before = {};
   const after = {};
   for (const script of [false, true]) {
     const { context, page, held } = await open(browser, origin, { ...options, script, hold: FACE });
@@ -249,6 +266,7 @@ async function lateFace(browser, origin, address, options, what) {
       await page.goto(origin + address, { waitUntil: "domcontentloaded" });
       await drawn(page);
       await onlyHeldToCome(page, held);
+      before[script] = await page.evaluate(snap);
       held.release();
       await settle(page);
       after[script] = await page.evaluate(snap);
@@ -256,8 +274,7 @@ async function lateFace(browser, origin, address, options, what) {
       await context.close();
     }
   }
-  check(after[false].some(set => set.shown && off(set)), what,
-    "without tab-line.js the line should still be wrong once the face is in, or this case does not test it");
+  control(before[false], after[false], what);
   matches(after[true], what);
   return after[true];
 }
@@ -316,13 +333,13 @@ async function instant(browser, origin, from, address) {
       await follow(page, origin, address);
       await drawn(page);
       await onlyHeldToCome(page, held);
+      const before = await page.evaluate(snap);
       held.release();
       await settle(page);
       const sets = await page.evaluate(snap);
       check(await page.evaluate(() => window.__rbtSamePage === true), "instant navigation", "the page was loaded again, not swapped in");
       if (script) matches(sets, "late face, instant navigation");
-      else check(sets.some(set => set.shown && off(set)), "late face, instant navigation",
-        "without tab-line.js the line should still be wrong once the face is in, or this case does not test it");
+      else control(before, sets, "late face, instant navigation");
       await page.goBack(SAME);
       await page.waitForURL(url => url.pathname === from, SAME);
       await page.goForward(SAME);
@@ -496,6 +513,9 @@ try {
   await browser.close();
   server.close();
 }
+check(visible.length > 0, "late face",
+  "in no case was the line still wrong without tab-line.js once the face was in, so this run cannot tell whether "
+  + "tab-line.js works: the fallback font may draw the tab labels as wide as IBM Plex Sans here");
 
 const where = [feature, next, ...others].map(page => page.address).join(", ");
 if (failures.length) {
