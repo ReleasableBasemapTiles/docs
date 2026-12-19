@@ -89,6 +89,7 @@ How each feature is drawn in the Topographic, Dark and Overlay styles, the zoom 
 
 - [Browse all features](feature-guide/features/index.md)
 - [Changes by version](feature-guide/changes.md)
+- [Basemap Tile Interoperability Standard (BTIS)](btis/index.md), in five volumes
 - [RBT basic training video](https://www.dvidshub.net/video/864780/releasable-basemap-tiles-prototype-map-viewer)
 
 </div>

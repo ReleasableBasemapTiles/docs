@@ -989,3 +989,265 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
     transition: none;
   }
 }
+
+/* --- BTIS documents -------------------------------------------------------- */
+
+/* Pages made from the Word files in documents/btis/ by scripts/docx_pages.py.
+   Each paragraph keeps Word's spaces and tabs, its indents (--btis-left, and
+   --btis-hang for the hanging number of a list item), the space Word sets
+   before and after it (--btis-before, --btis-after) and its alignment. A tab
+   stops every half inch, as Word's default stops do. */
+
+.md-typeset .btis-running {
+  margin: 0 0 0.4rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .btis-p {
+  margin: var(--btis-before, 0) 0 var(--btis-after, 0);
+  margin-left: min(var(--btis-left, 0em), 30vw);
+  white-space: pre-wrap;
+  tab-size: 3em;
+  overflow-wrap: break-word;
+}
+
+/* Where Word has an empty paragraph between two others: a line's space. */
+.md-typeset .btis-gap {
+  margin-top: max(var(--btis-before, 0em), 1em);
+}
+
+.md-typeset span.btis-p {
+  display: block;
+}
+
+.md-typeset .btis-center {
+  text-align: center;
+}
+
+.md-typeset .btis-right {
+  text-align: right;
+}
+
+/* A number or bullet sits in the hanging indent, and the text after it
+   starts at the indent, as Word sets a list item. */
+.md-typeset .btis-li {
+  text-indent: calc(-1 * var(--btis-hang, 0em));
+}
+
+.md-typeset .btis-li > .btis-label {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: var(--btis-hang, 0em);
+  padding-right: 0.4em;
+  text-indent: 0;
+}
+
+/* Headings that Word draws as headings but are not sections of the page:
+   the identifier on a cover, a heading with nothing but its number. */
+.md-typeset .btis-h {
+  font-weight: 600;
+}
+
+.md-typeset .btis-s-tocheading {
+  margin-top: 1.6em;
+  font-size: 1.25em;
+  font-weight: 600;
+}
+
+.md-typeset .btis-s-caption {
+  font-size: 0.9em;
+}
+
+/* Contents and the lists of figures and tables: the entry, a dotted leader
+   in place of Word's tab, then the page number in the printed document. */
+.md-typeset .btis-toc {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 0.25em;
+}
+
+.md-typeset .btis-toc__text {
+  flex: 0 1 auto;
+}
+
+.md-typeset .btis-leader {
+  flex: 1 1 1.5em;
+  min-width: 1.5em;
+  height: 0;
+  margin: 0 0.35em;
+  overflow: hidden;
+  border-bottom: 2px dotted var(--md-default-fg-color--lighter);
+}
+
+.md-typeset .btis-toc__page {
+  flex: none;
+  text-indent: 0;
+}
+
+.md-typeset .btis-toc a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.md-typeset .btis-toc a:hover,
+.md-typeset .btis-toc a:focus-visible {
+  color: var(--md-accent-fg-color);
+}
+
+/* Run formatting Word applies as a property rather than as a character. */
+.md-typeset .btis-caps {
+  text-transform: uppercase;
+}
+
+.md-typeset .btis-smallcaps {
+  font-variant: small-caps;
+}
+
+.md-typeset .btis-mono {
+  font-family: var(--md-code-font-family);
+}
+
+.md-typeset .btis-c {
+  color: var(--btis-c);
+}
+
+.md-typeset .btis-c-link {
+  color: var(--md-typeset-a-color);
+}
+
+.md-typeset .btis-bg-grey {
+  background-color: var(--md-code-bg-color);
+}
+
+.md-typeset .btis-bg {
+  background-color: var(--btis-bg);
+}
+
+/* Word's highlighter colours. The text says which colour marks what ("the
+   area highlighted in green"), so they are Word's own, with graphite text on
+   them in both schemes. */
+.md-typeset mark.btis-hl {
+  padding: 0;
+  border-radius: 0;
+  background-color: #ff0;
+  color: var(--rbt-graphite);
+  box-shadow: none;
+}
+
+.md-typeset mark.btis-hl--green { background-color: #0f0; }
+.md-typeset mark.btis-hl--cyan { background-color: #0ff; }
+.md-typeset mark.btis-hl--magenta { background-color: #f0f; }
+.md-typeset mark.btis-hl--blue { background-color: #00f; color: #fff; }
+.md-typeset mark.btis-hl--red { background-color: #f00; }
+.md-typeset mark.btis-hl--darkblue { background-color: #000080; color: #fff; }
+.md-typeset mark.btis-hl--darkcyan { background-color: #008080; color: #fff; }
+.md-typeset mark.btis-hl--darkgreen { background-color: #008000; color: #fff; }
+.md-typeset mark.btis-hl--darkmagenta { background-color: #800080; color: #fff; }
+.md-typeset mark.btis-hl--darkred { background-color: #800000; color: #fff; }
+.md-typeset mark.btis-hl--darkyellow { background-color: #808000; color: #fff; }
+.md-typeset mark.btis-hl--darkgray { background-color: #808080; color: #fff; }
+.md-typeset mark.btis-hl--lightgray { background-color: #c0c0c0; }
+.md-typeset mark.btis-hl--black { background-color: #000; color: #fff; }
+.md-typeset mark.btis-hl--white { background-color: #fff; }
+
+/* Tables keep Word's column widths. A table too wide for the page scrolls
+   sideways inside it. */
+.md-typeset .btis-table {
+  max-width: 100%;
+  margin: 0 0 1em;
+  overflow-x: auto;
+}
+
+.md-typeset table.btis-grid {
+  width: 100%;
+  min-width: 32rem;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.md-typeset table.btis-grid :is(th, td) {
+  padding: 0.3em 0.45em;
+  border: 1px solid var(--rbt-rule);
+  vertical-align: top;
+  font-weight: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset table.btis-grid .btis-p:last-child {
+  margin-bottom: 0;
+}
+
+.md-typeset table.btis-grid .btis-shade {
+  background-color: var(--md-code-bg-color);
+}
+
+.md-typeset table.btis-grid .btis-fill {
+  background-color: var(--btis-bg);
+}
+
+/* Pictures are drawn on white, as on the printed page: the diagrams and the
+   sprite icons have transparent backgrounds. */
+.md-typeset .btis-img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+  background-color: #fff;
+}
+
+/* A text box, drawn where Word anchors it, with its outline if it has one. */
+.md-typeset .btis-tb {
+  display: block;
+  margin: 0.4em 0;
+}
+
+.md-typeset .btis-tb--line {
+  padding: 0.3em 0.5em;
+  border: 1px solid currentcolor;
+}
+
+/* A thin bar Word draws as a shape: the rules on the cover. */
+.md-typeset .btis-rule {
+  display: block;
+  margin: 0.4em 0;
+  border-top: 2px solid currentcolor;
+}
+
+/* The cover, as a title page. */
+.md-typeset .btis-cover {
+  margin: 0 0 2rem;
+  padding: 1.2rem 1.2rem 0.6rem;
+  border: 1px solid var(--rbt-rule);
+  border-radius: var(--rbt-radius);
+  background-color: var(--rbt-surface);
+}
+
+.md-typeset .btis-cover .btis-center {
+  font-size: 1.1em;
+}
+
+.md-typeset .btis-cover .btis-s-title {
+  font-size: 1.35em;
+}
+
+/* Footnotes, with Word's numbers, at the foot of the page they are cited on. */
+.md-typeset .btis-fnref {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
+.md-typeset .btis-footnotes {
+  margin-top: 2rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--rbt-rule);
+  font-size: 0.85em;
+}
+
+.md-typeset .btis-fn__back {
+  margin-right: 0.2em;
+  font-weight: 600;
+}
