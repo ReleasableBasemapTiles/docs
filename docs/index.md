@@ -83,13 +83,14 @@ https://mapproxy.releasablebasemaptiles.io/wmts/1.0.0/WMTSCapabilities.xml
 </div>
 <div class="rbt-path" markdown>
 
-## [Guidance](feature-guide/index.md)
+## [Guidance](btis/index.md)
 
-How each feature is drawn in the Topographic, Dark and Overlay styles, the zoom levels it appears at, and the NGA product specification it follows.
+The NSG Basemap Tile Interoperability Standard, and how each feature is drawn in the Topographic, Dark and Overlay styles, the zoom levels it appears at, and the NGA product specification it follows.
 
+- [Basemap Tile Interoperability Standard (BTIS)](btis/index.md), in five volumes
+- [Feature guide](feature-guide/index.md)
 - [Browse all features](feature-guide/features/index.md)
 - [Changes by version](feature-guide/changes.md)
-- [Basemap Tile Interoperability Standard (BTIS)](btis/index.md), in five volumes
 - [RBT basic training video](https://www.dvidshub.net/video/864780/releasable-basemap-tiles-prototype-map-viewer)
 
 </div>

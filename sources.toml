@@ -56,10 +56,14 @@ files = [
 #
 # An item selects an entry of a source's navigation as "<source>:<title>", or
 # "<source>:<section> > <title>" for an entry inside a section. A section
-# brings every page in it. As a table, an item can also set:
+# brings every page in it. As a table, { select = "<source>:<title>" }, an item
+# can also set:
 #   as      another title for the entry
 #   except  titles inside the section to leave out (place them elsewhere)
-# `index` is the page a tab opens on.
+# An item can instead be a group, a section of this site's own:
+# { title = "...", index = "...", items = [...] }, with items as a tab's.
+# `index` is the page a tab or group opens on. A tab with none opens on its
+# first page.
 #
 # Every page in a source's navigation must be placed by some tab: the build
 # stops, naming the page, if a source gains an entry that no tab selects.
@@ -68,13 +72,16 @@ files = [
 title = "Home"
 page = "index.md"
 
+# Two sections: the standard, then the feature guide, which opens on its home
+# page and keeps the feature pages in "All features".
 [[tabs]]
 title = "Guidance"
-index = "feature-guide:Home"
 items = [
-  "feature-guide:Features",
-  "feature-guide:Changes by version",
   "btis:Basemap Tile Interoperability Standard",
+  { title = "Features", index = "feature-guide:Home", items = [
+    { select = "feature-guide:Features", as = "All features" },
+    "feature-guide:Changes by version",
+  ] },
 ]
 
 [[tabs]]
