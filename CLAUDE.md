@@ -1,6 +1,10 @@
 # CLAUDE.md
 
-Working notes for Claude Code in this repository: what it is, the commands and checks, the rules that span files, and how to finish a change. [CONTEXT.md](CONTEXT.md) holds the background: why the site is built the way it is, how the build, the BTIS converter and the theme scripts work, and the words for its parts ("tab" against "tab set", the two kinds of "front matter", the four kinds of "render"). Read it before you change the navigation, a per-page rewrite, `scripts/docx_pages.py`, the home page map, `buttons.js`, `tab-line.js` or the look. [README.md](README.md) is the maintainers' guide for people.
+Working notes for Claude Code in this repository: what it is, what not to edit, the commands and checks, and how to finish a change. Three other places hold the rest:
+
+- [`.claude/rules/`](.claude/rules/): the rules for each part of the repository. Each file loads when a file it names is opened (see [Rules](#rules)).
+- [CONTEXT.md](CONTEXT.md): the background. Why the site is built the way it is, how the build, the BTIS converter and the theme scripts work, and the words for its parts ("tab" against "tab set", the two kinds of "front matter", the four kinds of "render"). It is not loaded on its own: each rule file names the section to read before changing its part.
+- [README.md](README.md): the maintainers' guide for people.
 
 ## What this repository is
 
@@ -58,61 +62,22 @@ Run the five checks above, in that order, before committing. `zensical build` ne
 
 New tests stay off the network and do not wait: replace `urlopen`, pass the sleep in, and write any Word file into `tmp_path`.
 
-Some things no automated check covers. Check them in a browser (`zensical serve`):
-
-- **`hero-map.js`**, after changing it, the home page markup or the MapLibre version: normally, with scripting off, and with every `input` on the page disabled. Nothing from the map library or the tile server may be requested before "Explore the map" is pressed.
-- **A volume's page**, after changing its rules in `rbt.css` or how the converter writes headings: at 1440px, the volume's chapters show under it on the left, a chapter there leads to its heading, and the chapter in view is marked while scrolling, also inside a subsection; with scripting off, the list and its links still work.
-- **`buttons.js`**, after changing it, its rules in `rbt.css`, the Zensical version or the feature guide's version menu: normally, with scripting off, and with every `input`, `select` and `textarea` disabled. For each control the result must be the same as without the script. Two checks catch the dangerous failures: at the middle of every drawn switch label, the top element is its `.rbt-press`; and no `.rbt-press` is bigger than its label. `check_tabs.mjs` covers part of this, for the tabs in a page only.
+Some changes also need a check in a browser, which no automated check covers: to `hero-map.js`, the home page markup or the MapLibre version; to `buttons.js`, its rules in `rbt.css`, the Zensical version or the feature guide's version menu; and to a volume's page. [`.claude/rules/browser-checks.md`](.claude/rules/browser-checks.md) says what to check for each.
 
 ## Rules
 
-### The build and the navigation
+A rule that holds whatever is being changed is in this file. A rule for one part of the repository is in `.claude/rules/`, in a file whose `paths` name the files it bears on. Claude Code loads that file when one of them is read or edited. When planning a change or answering a question before any of them is open, read the rule file first.
 
-- Every page in every source's nav must be placed by some tab. A new top-level section upstream stops the build and names its pages: add a selector to a `[[tabs]]` entry (or a group in one) in `sources.toml`. A selector that matches nothing (renamed or removed upstream) also stops the build: fix the selector.
-- A page's address is its path in its source. A tab or group adds nothing to it, so rearranging tabs changes no address. When a source moves or renames a page, fix it there, and add the old path to `[project.plugins.redirects.redirect_maps]` in `zensical.toml` in the same change that updates anything here that links to it.
-- Every page in a tab keeps the navigation on the left. Do not hide it on a source's page; `show_navigation` takes it out if a source does.
-- A new rewrite of a page's Markdown goes in `build`'s per-page loop and through `_outside_code`, which skips fenced code blocks.
-- A problem the person running the build can fix is raised as `AssembleError`, with a message that says what to do. Do not let exceptions escape for it.
-- A fourth source needs a kind function in `KINDS`.
+| Rule file | What it covers |
+|---|---|
+| `build.md` | `scripts/assemble.py`, `sources.toml` and `zensical.toml`: placing pages under tabs, addresses and redirects, per-page rewrites, `AssembleError`, a new source |
+| `btis.md` | `scripts/docx_pages.py` and `documents/btis/`: the converter and the fidelity check, numbering, EMF renderings, updating a volume, chapter anchors |
+| `look.md` | `rbt.css`, the logo, the fonts and the theme's settings: amber as a fill or as text, the header, the mark, `theme.font`, the order of `extra_css` and `extra_javascript` |
+| `controls.md` | `buttons.js`, `hero-map.js`, `tab-line.js` and `docs/index.md`: controls without form inputs, and what to keep in step for the home page map, a new map style and MapLibre |
+| `browser-checks.md` | The checks in a browser, for every file whose change needs one |
+| `zensical-bump.md` | `requirements.txt`: what to confirm in the theme after a Zensical bump |
 
-### The BTIS documents
-
-- If a change to the converter makes `docx_pages.py check` fail, fix the converter. Never relax the check or edit a document.
-- After changing `Numbering`, compare the labels with LibreOffice's text export of all five volumes (`soffice --headless --convert-to txt`) again: 1160 labels, no difference.
-- A new EMF figure needs a rendering in `documents/btis/rendered/`, or the build stops. With `soffice` installed, the build makes it: commit it.
-- To update a volume, replace its `.docx`, change its `file` in `sources.toml`, and update its row in `documents/btis/index.md`. A new volume also needs an entry in `files` and a row there.
-- Each volume is one page, and each chapter and appendix an anchor on it named as its page was (`#section-5`, `#appendix-a`). Keep those names, and keep the 43 redirects in `zensical.toml` from the old chapter pages (`btis/volume-N/section-<n>.md`) to them. A new volume or chapter needs no redirect.
-
-### The look
-
-- Release Amber `#F2A900` is a fill on light backgrounds, never text. On light, amber text is Amber Text `#8A5A00`. The brand's tokens are at the top of `rbt.css`.
-- The header stays graphite in both schemes: `rbt.css` sets the night palette on `.md-header` itself.
-- The logo is `overrides/.icons/rbt/mark.svg`, inlined by `theme.icon.logo = "rbt/mark"` with `custom_dir = "overrides"`. Its seven tiles have no fill and take `currentcolor`; only the lifted tile is fixed amber. `docs/assets/logo.svg` is the standalone master and is not used by the theme.
-- `theme.font` stays `false`. IBM Plex Sans and Mono come only from `docs/assets/vendor/ibm-plex/ibm-plex.css`, and `rbt.css` names them in `--md-text-font` and `--md-code-font`. Replace the font files, the CSS, both licences and `VERSION.txt` together.
-- `extra_css` loads `guide.css` from the copied feature guide, then `ibm-plex.css`, then `rbt.css` last, to adjust the others. In `extra_javascript`, `buttons.js` is last: it needs the version menu `guide.js` builds, and it must run after `hero-map.js` has removed the map's own inputs.
-
-### Controls and form inputs
-
-- With scripting, no control may depend on a form input: make a new control a `<button>`, or a `label[for]` on a checkbox or radio input, which `buttons.js` picks up with no change.
-- Do not capture keystrokes to work around a network that blocks typing into the search box or the feature table's filter.
-
-### Keep in step
-
-- **A change of the home page map's view** means changing, in `docs/index.md`, the figure's `data-center` and `data-zoom`, the four corner coordinates, the zoom and scale line (`data-rbt-zoom`, the scale at the still image's own 480px), both scale bars' labels and their `aria-label`, and the viewer link's `href`; in `rbt.css`, the `--rbt-km` and `--rbt-mi` fallbacks; and new still images, made as [CONTEXT.md](CONTEXT.md#the-home-page-map) describes.
-- **A seventh map style** needs an input, a still image and a label in `docs/index.md`, and a line in each of `rbt.css`'s sibling selector lists for the styles. Keep the inputs first in the markup, and keep `off-glb` on each image. `hero-map.js` needs no change.
-- **MapLibre** stays at the version the tile server's viewer runs. Replace all five files and `VERSION.txt` together, and check the home page in a browser.
-- **`check_tabs.mjs`** uses the feature guide's Playwright and Chromium. If the feature guide stops using Playwright, give the check its own.
-- **`site_url`** in `zensical.toml` matches the custom domain.
-- **When the feature guide is merged into RBT-Public's `main`,** change `ref` under `[sources.feature-guide]` in `sources.toml` to `"main"`.
-
-### After a Zensical bump
-
-Zensical is pinned in `requirements.txt`. A bump needs a visual check, the browser checks of `hero-map.js` and `buttons.js` above, and these:
-
-- The theme still listens for `change` on the palette inputs, the tab inputs and `[data-md-toggle=search]`; links same-named tabs through `data-md-switching` and `input.click()`; closes the menu by `input.click()` on `[data-md-toggle=drawer]`; and wraps a tab label's text in a link that calls `label.click()`. `buttons.js` relies on each.
-- The theme still writes the page's own contents into the navigation under the active page, hides it with `.md-nav--primary .md-nav__link[for=__toc] ~ .md-nav`, leaves a leading h1 out of it, and tracks every `[data-md-component=toc]`. The chapters on the left of a volume's page rely on each.
-- The theme sets no `position: static` on a switch label. If it did, that label's press button would spread over the nearest positioned ancestor and take every click there.
-- If the theme now measures the line under a tab again when fonts load, `check_tabs.mjs`'s control cases (run with `tab-line.js` blocked) fail and say so. Then delete `tab-line.js`, its line in `extra_javascript`, and those cases.
+Put a new rule where it will load: in this file only if it applies whatever is being changed. When a file is renamed or added, update the `paths` that should name it, or its rules stop loading. `.claude/rules/` is committed; the rest of `.claude/` is each machine's own and ignored by git.
 
 ## Finishing a change
 
@@ -132,4 +97,4 @@ Stop there and report the pull request's link. Do not merge it or turn on auto-m
 
 The rendered map images are cached in CI, keyed on the feature guide's inputs; a cold cache makes the build take about 20 minutes instead of 5.
 
-The site is published on the custom domain `releasablebasemaptiles.io`, set in the repository's Pages settings. Its DNS is in Cloudflare with the proxy off. See [CONTEXT.md](CONTEXT.md#where-it-sits).
+The site is published on the custom domain `releasablebasemaptiles.io`, set in the repository's Pages settings; `site_url` in `zensical.toml` matches it. Its DNS is in Cloudflare with the proxy off. See [CONTEXT.md](CONTEXT.md#where-it-sits).

@@ -20,8 +20,9 @@ docs/feature-guide/
 # Change the Word file, not these.
 docs/btis/
 
-# Claude Code's per-machine settings
-.claude/
+# Claude Code's per-machine settings. The rules in .claude/rules/ are shared.
+.claude/*
+!.claude/rules/
 
 # macOS
 .DS_Store
