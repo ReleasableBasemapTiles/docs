@@ -93,6 +93,12 @@ jobs:
       - name: Check the documents' pages against the documents
         run: python scripts/docx_pages.py check site
 
+      # The tabs in a page, in headless Chromium with the renderer's Playwright:
+      # the line under the chosen tab when its typeface arrives late
+      # (docs/assets/tab-line.js), and that the tabs work as before.
+      - name: Check the tabs in a browser
+        run: node scripts/check_tabs.mjs site
+
       - name: Upload preview
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7
