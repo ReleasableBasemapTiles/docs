@@ -11,7 +11,7 @@ time the site is built, so each page is still edited where it has always lived:
 | Guidance: the feature guide | [RBT-Public](https://github.com/ReleasableBasemapTiles/RBT-Public), `feature-guide/` on the `feature-guide` branch | `/feature-guide/` |
 | Guidance: the Basemap Tile Interoperability Standard (BTIS) | The five volumes' Word files in this repository, `documents/btis/` | `/btis/` |
 | Deploy RBT | [rbt-local](https://github.com/ReleasableBasemapTiles/rbt-local), `README.md`, `CHANGELOG.md` and `docs/` on `main` | `/rbt-local/` |
-| Build Tiles, Reference, Project | [abt](https://github.com/ReleasableBasemapTiles/abt), `docs/` on `main` | `/abt/` |
+| Build Tiles | [abt](https://github.com/ReleasableBasemapTiles/abt), `docs/` on `main` | `/abt/` |
 
 Every page ends with a link to the file it was made from. To change a page,
 edit that file in its own repository. The site picks the change up on its next

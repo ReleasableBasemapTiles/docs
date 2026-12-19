@@ -100,9 +100,9 @@ How each feature is drawn in the Topographic, Dark and Overlay styles, the zoom 
 Serve the tiles, the style previews and WMTS with Docker Compose on macOS, Windows 11 or Linux.
 
 - [Quickstart](rbt-local/index.md#quickstart)
-- [Linux install](rbt-local/install-linux.md)
-- [Windows install](rbt-local/install-windows.md)
-- [macOS install](rbt-local/install-macos.md)
+- [Linux install](rbt-local/install/linux.md)
+- [Windows install](rbt-local/install/windows.md)
+- [macOS install](rbt-local/install/macos.md)
 - [Connect QGIS or ArcGIS](rbt-local/gis-clients.md)
 - [Troubleshooting](rbt-local/troubleshooting.md)
 - [Current styles](https://github.com/ReleasableBasemapTiles/RBT-Public)

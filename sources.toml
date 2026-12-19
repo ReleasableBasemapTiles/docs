@@ -88,6 +88,7 @@ items = [
   "rbt-local:GIS clients",
   "rbt-local:Advanced",
   "rbt-local:Troubleshooting",
+  "rbt-local:Release notes",
 ]
 
 [[tabs]]
@@ -99,18 +100,7 @@ items = [
   "abt:Walkthroughs",
   "abt:Operate",
   "abt:Pipeline Stages",
-]
-
-[[tabs]]
-title = "Reference"
-items = [
-  { select = "abt:Schema Reference", as = "Tile schema" },
-  { select = "abt:Reference", as = "Command-line tools" },
-]
-
-[[tabs]]
-title = "Project"
-items = [
-  { select = "abt:Project", as = "Tile pipeline" },
-  { select = "rbt-local:Release notes", as = "RBT Local release notes" },
+  "abt:Schema Reference",
+  "abt:Reference",
+  "abt:Project",
 ]

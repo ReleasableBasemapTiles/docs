@@ -65,6 +65,8 @@ Each source in `sources.toml` has a `kind` that maps to a function in `KINDS` (`
 
 The result is written into `zensical.toml` between the `# >>> nav` and `# <<< nav` marker lines. Never edit that block by hand, and never remove the markers. `assemble.py build` changing that block is expected when a source adds, moves or removes a page; commit the change.
 
+A page's address is its path in its source repository under the source's mount, and each source keeps a page in the folder of the section its nav lists it under (abt's Operate pages are in `abt/operate/`, rbt-local's Install pages in `rbt-local/install/`), so the address says where the page sits. A tab only groups sections and adds nothing to the address: the four tabs are Home, Guidance, Deploy RBT (rbt-local) and Build Tiles (abt). When a source moves or renames a page, fix it there, and add the old path to `[project.plugins.redirects.redirect_maps]` in `zensical.toml` in the same change that updates anything here that links to it, so the old address keeps working.
+
 ### Per-page transformations in `build`
 
 - `add_heading_ids` (rbt-local only): rbt-local's pages link to headings using GitHub's anchor slugs, which differ from Zensical's (GitHub keeps doubled hyphens). Each heading gets its GitHub slug as an explicit `{ #id }`.

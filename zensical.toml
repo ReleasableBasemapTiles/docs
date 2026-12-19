@@ -219,19 +219,20 @@ nav = [
     "rbt-local/index.md",
     { "Architecture" = "rbt-local/architecture.md" },
     { "Install" = [
-      { "macOS" = "rbt-local/install-macos.md" },
-      { "Linux" = "rbt-local/install-linux.md" },
-      { "Windows" = "rbt-local/install-windows.md" },
+      { "macOS" = "rbt-local/install/macos.md" },
+      { "Linux" = "rbt-local/install/linux.md" },
+      { "Windows" = "rbt-local/install/windows.md" },
     ] },
     { "Verify" = "rbt-local/verify.md" },
     { "Operations" = "rbt-local/operations.md" },
     { "GIS clients" = "rbt-local/gis-clients.md" },
     { "Advanced" = [
-      { "Without nginx" = "rbt-local/advanced-deployment.md" },
-      { "EPSG:4087" = "rbt-local/deployment-4087.md" },
-      { "Map data from S3 (PMTiles)" = "rbt-local/deployment-pmtiles-s3.md" },
+      { "Without nginx" = "rbt-local/advanced/without-nginx.md" },
+      { "EPSG:4087" = "rbt-local/advanced/epsg-4087.md" },
+      { "Map data from S3 (PMTiles)" = "rbt-local/advanced/pmtiles-s3.md" },
     ] },
     { "Troubleshooting" = "rbt-local/troubleshooting.md" },
+    { "Release notes" = "rbt-local/release-notes.md" },
   ] },
   { "Build Tiles" = [
     "abt/index.md",
@@ -257,9 +258,9 @@ nav = [
     ] },
     { "Operate" = [
       "abt/operate/index.md",
-      { "Working Directory" = "abt/overview/working-directory.md" },
-      { "Troubleshooting" = "abt/reference/troubleshooting.md" },
-      { "Performance & Sizing" = "abt/install/performance.md" },
+      { "Working Directory" = "abt/operate/working-directory.md" },
+      { "Troubleshooting" = "abt/operate/troubleshooting.md" },
+      { "Performance & Sizing" = "abt/operate/performance.md" },
     ] },
     { "Pipeline Stages" = [
       "abt/pipeline/index.md",
@@ -273,9 +274,7 @@ nav = [
       { "Publish" = "abt/pipeline/publish.md" },
       { "Overture (buildings and land cover)" = "abt/pipeline/overture.md" },
     ] },
-  ] },
-  { "Reference" = [
-    { "Tile schema" = [
+    { "Schema Reference" = [
       "abt/schema/index.md",
       { "Adding a Layer" = "abt/schema/adding-a-layer.md" },
       { "Layer Registry" = "abt/schema/layers.md" },
@@ -285,15 +284,13 @@ nav = [
       { "Carto SQL" = "abt/schema/carto-sql.md" },
       { "Tile Metadata" = "abt/schema/tile-metadata.md" },
     ] },
-    { "Command-line tools" = [
+    { "Reference" = [
       "abt/reference/index.md",
       { "abt-tools CLI Reference" = "abt/reference/cli.md" },
       { "vundler-rs" = "abt/reference/vundler-rs.md" },
       { "tilejoin-rs" = "abt/reference/tilejoin-rs.md" },
     ] },
-  ] },
-  { "Project" = [
-    { "Tile pipeline" = [
+    { "Project" = [
       "abt/project/index.md",
       { "Contributing" = "abt/project/contributing.md" },
       { "Testing" = "abt/project/testing.md" },
@@ -308,7 +305,6 @@ nav = [
         { "First review (findings R1-R10)" = "abt/project/code-review-findings.md" },
       ] },
     ] },
-    { "RBT Local release notes" = "rbt-local/release-notes.md" },
   ] },
 ]
 # <<< nav
@@ -372,6 +368,23 @@ name = "ReleasableBasemapTiles on GitHub"
 # are links already.
 [project.plugins.glightbox]
 skip_classes = ["thumb"]
+
+# Old addresses of pages that moved in their own repository, each sent on to
+# the page's new address so links and bookmarks to it keep working. A page's
+# folder is its section in the nav (abt's Operate pages are in abt/operate/,
+# rbt-local's Install pages in rbt-local/install/). When a source moves or
+# renames a page, add its old path here; the source keeps the same entry in
+# its own mkdocs.yml.
+[project.plugins.redirects.redirect_maps]
+"abt/overview/working-directory.md" = "abt/operate/working-directory.md"
+"abt/reference/troubleshooting.md" = "abt/operate/troubleshooting.md"
+"abt/install/performance.md" = "abt/operate/performance.md"
+"rbt-local/install-macos.md" = "rbt-local/install/macos.md"
+"rbt-local/install-linux.md" = "rbt-local/install/linux.md"
+"rbt-local/install-windows.md" = "rbt-local/install/windows.md"
+"rbt-local/advanced-deployment.md" = "rbt-local/advanced/without-nginx.md"
+"rbt-local/deployment-4087.md" = "rbt-local/advanced/epsg-4087.md"
+"rbt-local/deployment-pmtiles-s3.md" = "rbt-local/advanced/pmtiles-s3.md"
 
 # The extensions the three sources' pages are written for.
 [project.markdown_extensions]
