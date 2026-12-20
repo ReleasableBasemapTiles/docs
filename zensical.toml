@@ -167,6 +167,7 @@ nav = [
   { "Deploy RBT" = [
     "rbt-local/index.md",
     { "Architecture" = "rbt-local/architecture.md" },
+    { "Map data access" = "rbt-local/map-data-access.md" },
     { "Install" = [
       { "macOS" = "rbt-local/install/macos.md" },
       { "Linux" = "rbt-local/install/linux.md" },

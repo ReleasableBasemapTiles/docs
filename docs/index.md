@@ -101,6 +101,7 @@ The NSG Basemap Tile Interoperability Standard, and how each feature is drawn in
 Serve the tiles, the style previews and WMTS with Docker Compose on macOS, Windows 11 or Linux.
 
 - [Quickstart](rbt-local/index.md#quickstart)
+- [Get access to the map data](rbt-local/map-data-access.md), which needs an AWS account
 - [Linux install](rbt-local/install/linux.md)
 - [Windows install](rbt-local/install/windows.md)
 - [macOS install](rbt-local/install/macos.md)
