@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import collections
+import hashlib
 import sys
 import zipfile
 from pathlib import Path
@@ -69,9 +71,18 @@ def p(text: str = "", *, style: str | None = None, num: tuple[str, int] | None =
 SECTION_BREAK = "<w:p><w:pPr><w:sectPr/></w:pPr></w:p>"
 
 
-def make_docx(tmp_path: Path, body: str, *, rels: str = "", footnotes: str | None = None) -> Path:
+def make_docx(
+    tmp_path: Path,
+    body: str,
+    *,
+    rels: str = "",
+    footnotes: str | None = None,
+    media: dict[str, bytes] | None = None,
+) -> Path:
     path = tmp_path / "doc.docx"
     with zipfile.ZipFile(path, "w") as z:
+        for name, data in (media or {}).items():
+            z.writestr(f"word/media/{name}", data)
         z.writestr("word/document.xml", f"<w:document {NAMESPACES}><w:body>{body}<w:sectPr/></w:body></w:document>")
         z.writestr("word/styles.xml", STYLES)
         z.writestr("word/numbering.xml", NUMBERING)
@@ -340,6 +351,122 @@ def test_floating_drawings_stand_in_their_order_on_the_page():
     picture = docx_pages.Seg("html", "picture", below=80)
     text = docx_pages.Seg("text", "words")
     assert [s.value for s in docx_pages._stack_floats([caption, text, picture])] == ["picture", "words", "caption"]
+
+
+# --- pictures ----------------------------------------------------------------------------------
+
+IMAGE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"
+SEAL = f'<Relationship Id="rId9" Type="{IMAGE}" Target="media/image2.jpeg"/>'
+SEAL_WIDTH = 1114425  # EMU: the seal on a volume's cover
+
+
+def at(x: int, *, origin: str = "page", wrap: str = "wrapNone") -> str:
+    """Where Word sets a floating picture: `x` EMU from `origin`, at the top of its paragraph."""
+    return (
+        f'<wp:positionH relativeFrom="{origin}"><wp:posOffset>{x}</wp:posOffset></wp:positionH>'
+        f'<wp:positionV relativeFrom="paragraph"><wp:posOffset>-121464</wp:posOffset></wp:positionV><wp:{wrap}/>'
+    )
+
+
+def picture(place: str = "", *, rel: str = "rId9") -> str:
+    """A run holding a picture: floating where `place` says, or in the line of text."""
+    frame = "anchor" if place else "inline"
+    return (
+        f'<w:r><w:drawing><wp:{frame}>{place}<wp:extent cx="{SEAL_WIDTH}" cy="{SEAL_WIDTH}"/>'
+        '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+        f'<pic:pic><pic:blipFill><a:blip r:embed="{rel}"/></pic:blipFill></pic:pic>'
+        f"</a:graphicData></a:graphic></wp:{frame}></w:drawing></w:r>"
+    )
+
+
+def text(words: str) -> str:
+    return f"<w:r><w:t>{words}</w:t></w:r>"
+
+
+def test_a_picture_floating_at_the_left_of_a_cover_stands_there(tmp_path):
+    # As on Vol 2's cover: the seal twice at one place, the second anchored
+    # inside the identifier.
+    seal = picture(at(822325))
+    cover = p(runs=seal + text("N") + seal + text("GA.STND.0081")) + p("2026-12-16")
+    _, _, pages = convert(tmp_path, cover + SECTION_BREAK + p("Body"), rels=SEAL, media={"image2.jpeg": b"seal"})
+    page = pages["index.md"]
+    assert page.count('<span class="btis-float">') == 1
+    assert page.count("<img ") == 2
+    floated = page[page.index('<span class="btis-float">') : page.index("NGA.STND.0081")]
+    assert floated.count("<img ") == 2 and floated.endswith("</span>")
+
+
+def test_pictures_floating_at_different_places_do_not_share_one(tmp_path):
+    cover = p(runs=picture(at(822325)) + picture(at(2000000)) + text("Identifier"))
+    _, _, pages = convert(tmp_path, cover + SECTION_BREAK + p("Body"), rels=SEAL, media={"image2.jpeg": b"seal"})
+    assert pages["index.md"].count('<span class="btis-float">') == 2
+
+
+@pytest.mark.parametrize(
+    "runs",
+    [
+        picture(),  # in the line of text
+        picture(at(5000000)),  # in the right half of the page
+        picture(at(822325, wrap="wrapTopAndBottom")),  # the text makes room above and below
+        picture(at(822325, origin="character")),
+    ],
+)
+def test_other_pictures_on_a_cover_stay_in_the_text(tmp_path, runs):
+    cover = p("Identifier", runs=runs)
+    _, _, pages = convert(tmp_path, cover + SECTION_BREAK + p("Body"), rels=SEAL, media={"image2.jpeg": b"seal"})
+    assert "btis-float" not in pages["index.md"] and pages["index.md"].count("<img ") == 1
+
+
+def test_a_picture_floating_at_the_left_of_the_body_stays_in_the_text(tmp_path):
+    body = document(p("Words", runs=picture(at(822325))))
+    _, _, pages = convert(tmp_path, body, rels=SEAL, media={"image2.jpeg": b"seal"})
+    assert "btis-float" not in pages["index.md"] and pages["index.md"].count("<img ") == 1
+
+
+@pytest.mark.parametrize(
+    ("place", "x"),
+    [
+        (at(822325), 822325),
+        (at(0, origin="margin"), 980 * 635),  # from the left margin, 980 twips in
+        (at(100, origin="column"), 980 * 635 + 100),
+        ('<wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH>', 980 * 635),
+        ('<wp:positionH relativeFrom="margin"><wp:align>right</wp:align></wp:positionH>', None),
+        # Half of a 12240-twip page is 3886200 EMU: the picture's right edge decides.
+        (at(3886200 - SEAL_WIDTH), 3886200 - SEAL_WIDTH),
+        (at(3886200 - SEAL_WIDTH + 1), None),
+    ],
+)
+def test_float_left_is_a_pictures_distance_from_the_pages_left_edge(place, x):
+    frame = ET.fromstring(f'<wp:anchor {NAMESPACES}>{place}<wp:extent cx="{SEAL_WIDTH}" cy="1"/></wp:anchor>')
+    assert docx_pages.float_left(frame, 12240, 980) == x
+
+
+def test_a_sections_page_is_letter_where_it_does_not_say():
+    sect = ET.fromstring(f'<w:sectPr {NAMESPACES}><w:pgSz w:w="11906"/><w:pgMar w:left="980"/></w:sectPr>')
+    assert docx_pages._page(sect) == (11906, 980)
+    assert docx_pages._page(ET.fromstring(f"<w:sectPr {NAMESPACES}/>")) == docx_pages.LETTER
+    assert docx_pages._page(None) == docx_pages.LETTER
+
+
+def test_a_picture_is_shown_as_its_rendering_and_the_check_counts_the_rendering(tmp_path):
+    rendered = tmp_path / "rendered"
+    rendered.mkdir()
+    (rendered / f"{hashlib.sha256(b'seal').hexdigest()}.png").write_bytes(b"seal, its white transparent")
+    rels = SEAL + f'<Relationship Id="rId8" Type="{IMAGE}" Target="media/image1.jpeg"/>'
+    cover = p(runs=picture(rel="rId8")) + p(runs=picture())
+    docx = make_docx(
+        tmp_path, cover + SECTION_BREAK + p("Body"), rels=rels, media={"image1.jpeg": b"banner", "image2.jpeg": b"seal"}
+    )
+    docx_pages.convert(docx, tmp_path / "out", title="Doc", rendered=rendered)
+    page = (tmp_path / "out" / "index.md").read_text(encoding="utf-8")
+    # The seal has a rendering, the banner has none.
+    assert '<img class="btis-img btis-img--clear off-glb" src="media/image2.png"' in page
+    assert '<img class="btis-img off-glb" src="media/image1.jpeg"' in page
+    assert (tmp_path / "out" / "media" / "image2.png").read_bytes() == b"seal, its white transparent"
+    assert (tmp_path / "out" / "media" / "image1.jpeg").read_bytes() == b"banner"
+    assert docx_pages.docx_words(docx, rendered)[2] == collections.Counter(
+        [hashlib.sha256(b"seal, its white transparent").hexdigest(), hashlib.sha256(b"banner").hexdigest()]
+    )
 
 
 # --- JSON and XML ------------------------------------------------------------------------------

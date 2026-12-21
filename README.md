@@ -24,8 +24,9 @@ build. The BTIS pages are made from the Word files: see
 |---|---|
 | `sources.toml` | The three sources (repository and branch), the documents kept here, and which tab each of their sections goes under |
 | `scripts/assemble.py` | Fetches the sources, copies their pages into `docs/`, and writes the navigation into `zensical.toml` |
-| `documents/btis/` | The five BTIS volumes as Word files, the BTIS overview page (`index.md`), and browser renderings of the volumes' EMF figures (`rendered/`) |
+| `documents/btis/` | The five BTIS volumes as Word files, the BTIS overview page (`index.md`), and renderings shown in a picture's place (`rendered/`): the volumes' EMF figures as SVG, and each cover's banner and seal with the white round them transparent |
 | `scripts/docx_pages.py` | Turns each Word file into pages, and checks the built pages against the Word files word for word and picture for picture |
+| `scripts/clear_white.py` | Makes the renderings of a cover's banner and seal, run by hand when a volume's cover pictures change |
 | `scripts/check_links.py` | Checks every internal link, image and `#anchor` in the built site |
 | `scripts/check_tabs.mjs` | Checks the tabs in a page in a browser: the line under the chosen tab when its typeface arrives late, and that the tabs work as before |
 | `zensical.toml` | Site settings for [Zensical](https://zensical.org). The `nav` block between the marker lines is generated |
@@ -152,6 +153,11 @@ To publish a new version of a volume:
    show, the build stops and says to render it. With LibreOffice installed,
    `assemble.py build` renders it into `documents/btis/rendered/` itself;
    commit the new `.svg`.
+5. Run `python scripts/clear_white.py` (it needs Pillow: `pip install pillow`).
+   If the volume's banner or seal is a new picture, it writes a `.png` into
+   `documents/btis/rendered/` with the white round it transparent, so it sits
+   on the site's dark scheme; commit it and build again. It says so when there
+   is nothing to do.
 
 Each volume is one page: its cover, contents, lists of figures and tables, and
 revision history, then each numbered chapter and each appendix. The navigation
