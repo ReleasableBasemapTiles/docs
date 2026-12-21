@@ -12,7 +12,7 @@ The build for the unified Releasable Basemap Tiles documentation site (<https://
 
 What is authored here:
 
-- `documents/btis/`: the BTIS Word files, the BTIS overview page `index.md`, and `rendered/`, SVG renderings of the volumes' EMF figures
+- `documents/btis/`: the BTIS Word files, the BTIS overview page `index.md`, and `rendered/`, renderings shown in a picture's place: SVGs of the volumes' EMF figures, and PNGs of each cover's banner and seal with the white round them transparent
 - `docs/index.md`: the home page
 - `docs/assets/`: CSS, logo, favicon, still images, the vendored map library and fonts, and three scripts: `hero-map.js` (the home page map), `buttons.js` (buttons over the theme's switches) and `tab-line.js` (the line under a tab in a page)
 - `overrides/`: the RBT mark as a theme icon
@@ -62,7 +62,7 @@ Run the five checks above, in that order, before committing. `zensical build` ne
 
 New tests stay off the network and do not wait: replace `urlopen`, pass the sleep in, and write any Word file into `tmp_path`.
 
-Some changes also need a check in a browser, which no automated check covers: to `hero-map.js`, the home page markup or the MapLibre version; to `buttons.js`, its rules in `rbt.css`, the Zensical version or the feature guide's version menu; and to a volume's page. [`.claude/rules/browser-checks.md`](.claude/rules/browser-checks.md) says what to check for each.
+Some changes also need a check in a browser, which no automated check covers: to `hero-map.js`, the home page markup or the MapLibre version; to `buttons.js`, its rules in `rbt.css`, the Zensical version or the feature guide's version menu; and to a volume's page or its cover. [`.claude/rules/browser-checks.md`](.claude/rules/browser-checks.md) says what to check for each.
 
 ## Rules
 
@@ -71,7 +71,7 @@ A rule that holds whatever is being changed is in this file. A rule for one part
 | Rule file | What it covers |
 |---|---|
 | `build.md` | `scripts/assemble.py`, `sources.toml` and `zensical.toml`: placing pages under tabs, addresses and redirects, per-page rewrites, `AssembleError`, a new source |
-| `btis.md` | `scripts/docx_pages.py` and `documents/btis/`: the converter and the fidelity check, numbering, EMF renderings, updating a volume, chapter anchors |
+| `btis.md` | `scripts/docx_pages.py`, `scripts/clear_white.py` and `documents/btis/`: the converter and the fidelity check, numbering, EMF renderings, a cover's banner and seal, updating a volume, chapter anchors |
 | `look.md` | `rbt.css`, the logo, the fonts and the theme's settings: amber as a fill or as text, the header, the mark, `theme.font`, the order of `extra_css` and `extra_javascript` |
 | `controls.md` | `buttons.js`, `hero-map.js`, `tab-line.js` and `docs/index.md`: controls without form inputs, and what to keep in step for the home page map, a new map style and MapLibre |
 | `browser-checks.md` | The checks in a browser, for every file whose change needs one |

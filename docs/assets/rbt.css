@@ -1225,6 +1225,12 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
   background-color: #fff;
 }
 
+/* A cover's banner and seal are shown with the white round them transparent
+   (scripts/clear_white.py renders them), so they are not drawn on white. */
+.md-typeset .btis-img--clear {
+  background-color: transparent;
+}
+
 /* A text box, drawn where Word anchors it, with its outline if it has one. */
 .md-typeset .btis-tb {
   display: block;
@@ -1258,6 +1264,23 @@ body:not(:has(.rbt-v)) .rbt-version-menu {
 
 .md-typeset .btis-cover .btis-s-title {
   font-size: 1.35em;
+}
+
+/* A picture Word floats at the left of a cover, with the lines it is anchored
+   to beside it: the seal. Pictures Word sets at one place lie on one another,
+   as they do there. The lines after the next gap start below it. */
+.md-typeset .btis-float {
+  display: grid;
+  float: left;
+  margin: 0 1em 0.6em 0;
+}
+
+.md-typeset .btis-float > .btis-img {
+  grid-area: 1 / 1;
+}
+
+.md-typeset .btis-cover .btis-gap {
+  clear: both;
 }
 
 /* Footnotes, with Word's numbers, at the foot of the page they are cited on. */

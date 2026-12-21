@@ -14,7 +14,10 @@ page shows what Word shows. What Word adds only for print is left out: page
 numbers in footers, line numbers in the margin, and page and section breaks.
 A run of empty paragraphs, which Word uses as spacing, becomes one line's space.
 JSON and XML are drawn as code, each line indented by how deep it is nested,
-with no character of the document changed and none added.
+with no character of the document changed and none added. A picture is shown
+as its rendering when documents/btis/rendered/ has one: an EMF as SVG, and a
+cover's banner and seal with the white around them transparent, which
+scripts/clear_white.py makes.
 
 `check` reads the built site and compares it with the .docx files, word for word
 and image for image, with its own reading of the .docx that shares no code with
@@ -92,6 +95,9 @@ SKIPPED = {_w(n) for n in ("del", "moveFrom", "pPr", "rPr", "proofErr", "permSta
 TWIPS_PER_EM = 240  # 12pt
 COVER_RIGHT = 4680  # half a 6.5 in line, in twips
 EMU_PER_PX = 9525
+EMU_PER_TWIP = 635
+LETTER = (12240, 1440)  # a page's width and left margin where a section gives none, in twips
+VECTOR = ("emf", "wmf")
 
 # Bullets that Word draws from a symbol font's private code points.
 SYMBOL_GLYPHS = {
@@ -500,6 +506,9 @@ class Seg:
     fmt: tuple[str, ...] = ()
     link: str | None = None  # a URL, or "@@a:<bookmark>@@" for a place in the document
     below: int | None = None  # a floating drawing: its distance below the top of its paragraph, in EMU
+    # A picture floating at the left of a cover: its distance from the page's
+    # left edge and below the top of its paragraph, in EMU.
+    left: tuple[int, int] | None = None
 
 
 @dataclass
@@ -837,6 +846,8 @@ class Converter:
         self.ids: list[str] = []  # bookmarks met in the block being read
         self.notes: list[int] = []  # footnotes met in the block being read
         self.media: dict[str, tuple[str, bytes]] = {}  # part: (file name, bytes)
+        self.cleared: set[str] = set()  # file names of pictures shown with their white transparent
+        self.page = LETTER  # the cover's page: its width and left margin, in twips
         self.repaired: list[tuple[str, str]] = []
         self.in_table = 0
         self.in_cover = False
@@ -1031,7 +1042,8 @@ class Converter:
                 segs.append(Seg("html", f'<a class="btis-label btis-fn__back" href="#fnref-{n}">{n}</a>'))
             elif tag in (_w("drawing"), _w("pict"), _w("object")) or tag == MC_ALT:
                 if not hidden and self.visible():
-                    segs += [Seg(s.kind, s.value, (), self.field_target(link), s.below) for s in self.graphic(child)]
+                    target = self.field_target(link)
+                    segs += [Seg(s.kind, s.value, (), target, s.below, s.left) for s in self.graphic(child)]
         return segs
 
     def footnote_mark(self, note_id: str) -> str:
@@ -1091,6 +1103,10 @@ class Converter:
             if frame.tag == _q("wp:anchor") and offset is not None and (offset.text or "").strip().lstrip("-").isdigit():
                 for seg in segs[start:]:
                     seg.below = int(offset.text.strip())
+            if self.in_cover and pics and not boxes:
+                x = float_left(frame, *self.page)
+                for seg in segs[start:]:
+                    seg.left = None if x is None else (x, seg.below or 0)
         return segs
 
     def vml(self, el: ET.Element) -> list[Seg]:
@@ -1120,13 +1136,14 @@ class Converter:
         if external:
             raise ConvertError(f"{self.path}: a picture is linked from outside the document ({target})")
         name = self.media_name(target)
+        clear = " btis-img--clear" if name in self.cleared else ""
         if extent is not None:
             width = round(int(extent.get("cx", "0")) / EMU_PER_PX)
             height = round(int(extent.get("cy", "0")) / EMU_PER_PX)
         else:
             width = round(_points((vml_style or {}).get("width", "0")) * 4 / 3)
             height = round(_points((vml_style or {}).get("height", "0")) * 4 / 3)
-        classes = "btis-img" + (" off-glb" if self.in_table or self.in_cover else "")
+        classes = "btis-img" + clear + (" off-glb" if self.in_table or self.in_cover else "")
         size = f' width="{width}" height="{height}"' if width and height else ""
         return (
             f'<img class="{classes}" src="@@m:{html.escape(name)}@@"{size} '
@@ -1141,8 +1158,11 @@ class Converter:
             raise ConvertError(f"{self.path}: picture {part} is missing from the document")
         stem, _, ext = posixpath.basename(part).rpartition(".")
         ext = ext.lower()
-        if ext in ("emf", "wmf"):
+        if ext in VECTOR:
             data, ext = render_vector(data, ext, self.rendered, f"{self.path.name}: {part}"), "svg"
+        elif (cleared := rendering(data, ext, self.rendered)) is not None and cleared.is_file():
+            data, ext = cleared.read_bytes(), "png"
+            self.cleared.add(f"{stem}.png")
         name = f"{stem}.{ext}"
         self.media[part] = (name, data)
         return name
@@ -1175,7 +1195,7 @@ class Converter:
             found = self.numbering.next_label(props.num_id, props.ilvl)
             if found:
                 label, level = found
-        segs = _stack_floats(self.inline(p, props.rpr))
+        segs = _left_floats(_stack_floats(self.inline(p, props.rpr)))
         shows = bool(label) or any(
             (s.kind == "text" and s.value.strip()) or s.kind == "html" for s in segs
         )
@@ -1408,6 +1428,8 @@ class Converter:
         children = list(_flatten(self.body))
         breaks = any(el.find(f"{_w('pPr')}/{_w('sectPr')}") is not None for el in children if el.tag == _w("p"))
         self.cover = 0 if breaks else None
+        sections = (el.find(f"{_w('pPr')}/{_w('sectPr')}") for el in children if el.tag == _w("p"))
+        self.page = _page(next((s for s in sections if s is not None), None))
         self.base_indent = self._base_indent(children)
         out: list[Block] = []
         section = 0
@@ -1588,6 +1610,69 @@ def _stack_floats(segs: list[Seg]) -> list[Seg]:
     return out
 
 
+def _page(sect: ET.Element | None) -> tuple[int, int]:
+    """A section's page width and left margin, in twips: Letter's where it gives none."""
+    size = sect.find(_w("pgSz")) if sect is not None else None
+    margin = sect.find(_w("pgMar")) if sect is not None else None
+    width = size.get(_w("w"), "") if size is not None else ""
+    left = margin.get(_w("left"), "") if margin is not None else ""
+    return (int(width) if width.isdigit() else LETTER[0], int(left) if left.isdigit() else LETTER[1])
+
+
+def float_left(frame: ET.Element, width: int, margin: int) -> int | None:
+    """How far from the page's left edge Word sets a floating picture, in EMU,
+    if it lies in the left half of the page with the paragraph's text beside it.
+
+    `frame` is the picture's `wp:anchor`; `width` and `margin` are the page's
+    width and left margin, in twips. None for a picture in the line of text,
+    one the text makes room for above and below, and one set anywhere else.
+    """
+    place = frame.find(_q("wp:positionH"))
+    extent = frame.find(_q("wp:extent"))
+    if frame.tag != _q("wp:anchor") or place is None or frame.find(_q("wp:wrapTopAndBottom")) is not None:
+        return None
+    origin = {"page": 0, "leftMargin": 0, "margin": margin, "column": margin}.get(place.get("relativeFrom", ""))
+    offset = (place.findtext(_q("wp:posOffset")) or "").strip()
+    if origin is None:
+        return None
+    if place.findtext(_q("wp:align")) == "left":
+        x = origin * EMU_PER_TWIP
+    elif offset.lstrip("-").isdigit():
+        x = origin * EMU_PER_TWIP + int(offset)
+    else:
+        return None
+    cx = extent.get("cx", "0") if extent is not None else "0"
+    right = x + (int(cx) if cx.isdigit() else 0)
+    return x if right <= width * EMU_PER_TWIP // 2 else None
+
+
+def _left_floats(segs: list[Seg]) -> list[Seg]:
+    """Gather a paragraph's pictures that float at the left of a cover.
+
+    Word sets such a picture at a place on the page, whatever stands at its
+    anchor in the text: on Vol 2's cover the seal is anchored between two
+    letters of the identifier. Each is written as a `btis-float`, where the
+    first picture set at its place is anchored, and the text closes up.
+    Pictures Word sets at one place share a `btis-float`, in which they lie on
+    one another as they do in Word: Vol 2's cover has the seal twice.
+    """
+    if not any(s.left is not None for s in segs):
+        return segs
+    out: list[Seg] = []
+    groups: dict[tuple[int, int], Seg] = {}
+    for seg in segs:
+        if seg.left is None:
+            out.append(seg)
+        elif seg.left in groups:
+            groups[seg.left].value += seg.value
+        else:
+            groups[seg.left] = Seg("html", seg.value, link=seg.link, left=seg.left)
+            out.append(groups[seg.left])
+    for group in groups.values():
+        group.value = f'<span class="btis-float">{group.value}</span>'
+    return out
+
+
 def _points(value: str) -> float:
     match = re.match(r"([\d.]+)\s*(pt|in|px|cm|mm)?", value or "")
     if not match:
@@ -1654,7 +1739,16 @@ def _visible_text(root: ET.Element) -> str:
     return "".join(out)
 
 
-# --- EMF and WMF pictures --------------------------------------------------------------------
+# --- renderings: EMF and WMF pictures, and pictures with their white made transparent ---------
+
+
+def rendering(data: bytes, ext: str, rendered: Path | None) -> Path | None:
+    """Where the rendering of a picture is kept, if it has one: an SVG for an
+    EMF or WMF, and for any other picture a PNG with the white around it
+    transparent, which scripts/clear_white.py makes. Named by the picture's checksum."""
+    if rendered is None:
+        return None
+    return rendered / f"{hashlib.sha256(data).hexdigest()}.{'svg' if ext in VECTOR else 'png'}"
 
 
 def render_vector(data: bytes, ext: str, rendered: Path | None, what: str) -> bytes:
@@ -1665,9 +1759,9 @@ def render_vector(data: bytes, ext: str, rendered: Path | None, what: str) -> by
     with LibreOffice when it is installed.
     """
     digest = hashlib.sha256(data).hexdigest()
-    if rendered is None:
+    path = rendering(data, ext, rendered)
+    if rendered is None or path is None:
         raise ConvertError(f"{what}: an {ext.upper()} picture, and no folder for renderings was given")
-    path = rendered / f"{digest}.svg"
     if path.is_file():
         return path.read_bytes()
     soffice = shutil.which("soffice") or shutil.which("libreoffice")
@@ -1886,8 +1980,8 @@ def docx_words(path: Path, rendered: Path | None) -> tuple[list[str], list[str],
     """What a reader sees in the document, read without the converter.
 
     Returns the words of the body in order, the words of its footnotes in the
-    order they are referred to, and the checksums of its pictures (an EMF or
-    WMF picture by its rendering).
+    order they are referred to, and the checksums of its pictures (a picture
+    that has a rendering by its rendering).
     """
     pkg = Package(path)
     rels = pkg.rels("word/document.xml")
@@ -1919,9 +2013,9 @@ def docx_words(path: Path, rendered: Path | None) -> tuple[list[str], list[str],
             if rid in rels:
                 data = pkg.read(rels[rid][0]) or b""
                 ext = rels[rid][0].rpartition(".")[2].lower()
-                if ext in ("emf", "wmf") and rendered is not None:
-                    rendering = rendered / f"{hashlib.sha256(data).hexdigest()}.svg"
-                    data = rendering.read_bytes() if rendering.is_file() else data
+                if rendered is not None:
+                    kept = rendered / f"{hashlib.sha256(data).hexdigest()}.{'svg' if ext in ('emf', 'wmf') else 'png'}"
+                    data = kept.read_bytes() if kept.is_file() else data
                 pictures[hashlib.sha256(data).hexdigest()] += 1
         for child in el:
             walk(child, out, refs)
