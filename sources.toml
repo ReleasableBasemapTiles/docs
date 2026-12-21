@@ -90,6 +90,7 @@ title = "Deploy RBT"
 index = "rbt-local:Home"
 items = [
   "rbt-local:Architecture",
+  "rbt-local:Map data access",
   "rbt-local:Install",
   "rbt-local:Verify",
   "rbt-local:Operations",
